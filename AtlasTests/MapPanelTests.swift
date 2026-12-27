@@ -110,4 +110,38 @@ struct MapPanelTests {
         #expect(abs(screenY - (86 + (874 - 86 - 461) / 2)) < 1)
         #expect(map.camera.zoom >= map.minZoom)
     }
+
+    @Test("A trip opens on its places, not on the flight from home")
+    func opensOnPlaces() throws {
+        let container = try Fixture.container()
+        let context = container.mainContext
+        let home = Fixture.place("IAH", kind: .airport, city: "Houston", cc: "US", tz: "America/Chicago", lat: 29.98, lon: -95.34, in: context)
+        let narita = Fixture.place("NRT", kind: .airport, city: "Narita", cc: "JP", tz: "Asia/Tokyo", lat: 35.77, lon: 140.39, in: context)
+        let tokyo = Fixture.place("Tokyo", city: "Tokyo", cc: "JP", tz: "Asia/Tokyo", lat: 35.68, lon: 139.77, in: context)
+        let kyoto = Fixture.place("Kyoto", city: "Kyoto", cc: "JP", tz: "Asia/Tokyo", lat: 34.99, lon: 135.76, in: context)
+        let suburb = Fixture.place("Katy", city: "Katy", cc: "US", tz: "America/Chicago", lat: 29.79, lon: -95.82, in: context)
+        let trip = Fixture.trip("Japan", "2027-05-19", "2027-05-28", in: context)
+
+        // Nothing but flights and no destination: there is no area, so the flights are shown.
+        Fixture.journey(trip, .flight, from: home, to: narita, depart: ("2027-05-19", 10, 0), arrive: ("2027-05-20", 14, 0), in: context)
+        #expect(MapContentBuilder.tripArea(for: trip).isEmpty)
+
+        // The drive to the airport leaves from home; the train is part of the trip.
+        Fixture.journey(trip, .drive, from: suburb, to: home, depart: ("2027-05-19", 6, 0), arrive: ("2027-05-19", 7, 0), in: context)
+        Fixture.journey(trip, .train, from: tokyo, to: kyoto, depart: ("2027-05-22", 9, 0), arrive: ("2027-05-22", 11, 15), in: context)
+        let area = MapContentBuilder.tripArea(for: trip)
+        let japan = CGRect(x: 0.85, y: 0.35, width: 0.06, height: 0.08)
+        #expect(!area.isEmpty && area.allSatisfy(japan.contains))
+        // A friend who doesn't share journeys doesn't give them away through the map.
+        #expect(MapContentBuilder.tripArea(for: trip, permissions: SharingPermissions(itinerary: false, stays: true, places: true, dining: true, memories: true)).isEmpty)
+
+        let map = MapController()
+        map.viewSize = CGSize(width: 402, height: 874)
+        map.fit(area, maxZoom: 12, animated: false)
+        #expect(map.isFitted(to: area, maxZoom: 12))
+        #expect(map.camera.zoom > 5)
+        map.fit(MapContentBuilder.content(for: trip).allPoints, maxZoom: 12, animated: false)
+        #expect(!map.isFitted(to: area, maxZoom: 12))
+        #expect(map.camera.zoom < 3)
+    }
 }

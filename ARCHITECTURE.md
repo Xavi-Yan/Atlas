@@ -88,12 +88,13 @@ Lifecycle depends only on dates. It never depends on the status of individual re
 - **Country shapes.** Used for visited countries, country names, and as a stand-in while map tiles are being drawn. Natural Earth 1:50m countries are quantized to int16 deltas in a 308 KB binary file. `WorldAtlas` decodes it once into low- and high-detail `Path`s per country.
 - **Projection.** Web Mercator onto the unit square (`MapProjection`).
 - **Camera.** The `MapCamera` (centre and zoom) is `Animatable`, so camera moves interpolate smoothly inside a single `Canvas` pass.
+- **Opening view.** A trip opens on `MapContentBuilder.tripArea`: its destinations, stays, places, restaurants and the ground travel between them. Flights and the way to and from home are left out. The map button returns to that view, and a second tap includes the flights.
 - **Antimeridian.** Longitudes are unwrapped and three world copies are drawn. Bounds use the *circular* longitude range, so a Tokyo–Houston trip frames the Pacific.
 - **Routes.** Flights are geodesic great circles (`Geo.greatCircle`). Rail, road and ferry routes use stored geometry where available. Each route carries a `RouteSource` (recorded, provider, approximate, greatCircle, straight), and approximate or straight routes are drawn dashed or dotted, so they are labelled honestly.
 - **Progressive detail.**
   - Below zoom 6.2, places are summarized per city. Nearby city summaries then merge greedily in screen space ("Tokyo +3").
   - Above zoom 6.2, places cluster on a 44 pt grid.
-  - Labels appear only at higher zoom levels.
+  - Labels appear only at higher zoom levels. The names of stations and airports move clear of nearby pins, and are left out when there is no room.
 - **Interaction.** Hit-testing for routes and markers happens in screen space. Pan has momentum, which is disabled under Reduce Motion. Pinch zoom is anchored at the touch point.
 
 ### Trip Rescue (`TripRescue`, `RescueAssistant`)

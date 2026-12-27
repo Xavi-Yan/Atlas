@@ -183,7 +183,7 @@ struct TripOverviewScreen: View {
 
     @ViewBuilder
     private var tripMenu: some View {
-        Button("Show Entire Trip", systemImage: "arrow.up.left.and.down.right.magnifyingglass") { fitTrip(animated: true) }
+        Button("Show Entire Trip", systemImage: "arrow.up.left.and.down.right.magnifyingglass") { fitTrip(includingFlights: true, animated: true) }
         if case .shared(let friend) = mode {
             Section("Shared by \(friend.name)") {
                 Label(sharingSummary, systemImage: "lock.fill")
@@ -240,10 +240,12 @@ struct TripOverviewScreen: View {
 
     private var mapControls: some View {
         Group {
-            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show entire trip") {
+            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show trip") {
                 selection = nil
-                fitTrip(animated: true)
+                // First the places; from there, everything including the flights.
+                fitTrip(includingFlights: map.isFitted(to: tripArea, maxZoom: areaZoom), animated: true)
             }
+            .accessibilityHint("Shows the places in this trip. Use it again to include the flights.")
             Menu {
                 Picker("Filter", selection: $filter) {
                     ForEach(MapFilter.allCases) { f in Label(f.title, systemImage: f.symbol).tag(f) }
@@ -310,10 +312,22 @@ struct TripOverviewScreen: View {
         if let detailRef { focus(.item(detailRef)) } else { fitTrip(animated: false) }
     }
 
-    private func fitTrip(animated: Bool) {
+    /// The part of the map a trip opens on. Filters show exactly what they list instead.
+    private var tripArea: [CGPoint] {
+        filter == .all ? MapContentBuilder.tripArea(for: trip, permissions: permissions) : []
+    }
+
+    /// A trip with only a city so far shows the area around it, not one street.
+    private var areaZoom: Double { Set(tripArea.map { [$0.x, $0.y] }).count == 1 ? 9 : 12 }
+
+    /// Shows where the trip happens. Flights reach far beyond that, so they are included only on request.
+    private func fitTrip(includingFlights: Bool = false, animated: Bool) {
         let content = MapContentBuilder.content(for: trip, filter: filter, permissions: permissions)
         let onlyDestinations = content.routes.isEmpty && content.markers.allSatisfy { $0.target == nil }
-        if !content.allPoints.isEmpty && !onlyDestinations {
+        let area = tripArea
+        if !includingFlights && !area.isEmpty && !onlyDestinations {
+            map.fit(area, maxZoom: areaZoom, animated: animated)
+        } else if !content.allPoints.isEmpty && !onlyDestinations {
             map.fit(content.allPoints, maxZoom: 12, animated: animated)
         } else if !trip.destinations.isEmpty {
             map.fit(coordinates: trip.destinations.map(\.coordinate), maxZoom: 5, animated: animated)

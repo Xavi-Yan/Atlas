@@ -125,6 +125,34 @@ enum MapContentBuilder {
         return content
     }
 
+    /// Where the trip happens: its destinations, stays, places, restaurants and the ground travel
+    /// between them. Flights and the way to and from home are left out, so a map that opens on these
+    /// points shows the trip instead of a long line across an ocean.
+    static func tripArea(for trip: Trip, permissions: SharingPermissions? = nil) -> [CGPoint] {
+        let p = permissions ?? .all
+        var places: [Place] = []
+        if p.stays { places += trip.stays.filter { $0.bookingStatus != .cancelled }.compactMap(\.place) }
+        if p.places { places += trip.visits.filter { $0.status != .skipped }.compactMap(\.place) }
+        if p.dining { places += trip.diningVisits.filter { $0.status != .skipped }.compactMap(\.place) }
+        let destinations = trip.destinations.filter { $0.kind != PlaceKind.country.rawValue }
+        var points = destinations.map { MapProjection.project($0.coordinate) }
+            + places.filter(\.hasValidCoordinate).map { MapProjection.project($0.coordinate) }
+
+        if p.itinerary {
+            let journeys = trip.journeys.filter { $0.status != .cancelled }
+                .sorted { ($0.departureTime ?? $0.departureDay.anchorDate) < ($1.departureTime ?? $1.departureDay.anchorDate) }
+            // Home is where the first journey starts, unless the trip also spends time there.
+            let visited = Set(places.map(\.cityKey) + destinations.map { "\($0.name.lowercased())|\($0.countryCode.uppercased())" })
+            let home = journeys.first?.origin?.cityKey
+            for j in journeys where j.mode != .flight {
+                let ends = [j.origin, j.destination].compactMap { $0?.cityKey }
+                if let home, !visited.contains(home), ends.contains(home) { continue }
+                points += (j.routeGeometry?.points ?? []).map(MapProjection.project)
+            }
+        }
+        return points
+    }
+
     /// Routes of the given journeys (Footprints lifetime map).
     static func routes(for journeys: [Journey]) -> [MapRoute] {
         journeys.compactMap { j in

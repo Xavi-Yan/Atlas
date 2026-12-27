@@ -26,12 +26,17 @@ final class MapController {
         return max(0, log2(viewSize.width / 256) - 0.2)
     }
 
-    func setCamera(_ target: MapCamera, animated: Bool = true) {
+    /// The target within the map's limits, reached the shortest way around the globe.
+    private func reachable(_ target: MapCamera) -> MapCamera {
         var t = target
         t.zoom = min(max(t.zoom, minZoom), maxZoom)
         t.center.y = min(max(t.center.y, 0), 1)
-        // Take the shortest way around the globe.
         t.center.x += (camera.center.x - t.center.x).rounded()
+        return t
+    }
+
+    func setCamera(_ target: MapCamera, animated: Bool = true) {
+        let t = reachable(target)
         if animated && !reduceMotion {
             withAnimation(.smooth(duration: 0.75)) { camera = t }
         } else {
@@ -40,8 +45,20 @@ final class MapController {
     }
 
     /// Fits projected points into the visible (uncovered) part of the map.
-    func fit(_ points: [CGPoint], maxZoom fitMaxZoom: Double = 14, animated: Bool = true) {
-        guard viewSize.width > 0, let rect = MapProjection.circularBounds(points) else { return }
+    func fit(_ points: [CGPoint], maxZoom: Double = 14, animated: Bool = true) {
+        guard let target = camera(fitting: points, maxZoom: maxZoom) else { return }
+        setCamera(target, animated: animated)
+    }
+
+    /// Whether the map already shows what `fit` would show.
+    func isFitted(to points: [CGPoint], maxZoom: Double) -> Bool {
+        guard let target = camera(fitting: points, maxZoom: maxZoom).map(reachable) else { return false }
+        let distance = hypot(target.center.x - camera.center.x, target.center.y - camera.center.y) * target.scale
+        return abs(target.zoom - camera.zoom) < 0.02 && distance < 3
+    }
+
+    private func camera(fitting points: [CGPoint], maxZoom fitMaxZoom: Double) -> MapCamera? {
+        guard viewSize.width > 0, let rect = MapProjection.circularBounds(points) else { return nil }
         let availW = max(80, viewSize.width - insets.leading - insets.trailing)
         let availH = max(80, viewSize.height - insets.top - insets.bottom)
         let w = max(rect.width, 1e-7), h = max(rect.height, 1e-7)
@@ -50,7 +67,7 @@ final class MapController {
         let s = 256 * pow(2, zoom)
         let visibleCenter = CGPoint(x: insets.leading + availW / 2, y: insets.top + availH / 2)
         let dx = visibleCenter.x - viewSize.width / 2, dy = visibleCenter.y - viewSize.height / 2
-        setCamera(MapCamera(center: CGPoint(x: rect.midX - dx / s, y: rect.midY - dy / s), zoom: zoom), animated: animated)
+        return MapCamera(center: CGPoint(x: rect.midX - dx / s, y: rect.midY - dy / s), zoom: zoom)
     }
 
     func fit(coordinates: [GeoCoordinate], maxZoom: Double = 14, animated: Bool = true) {
@@ -211,6 +228,7 @@ private struct MapLayer: View, Animatable {
         let _ = store.revision  // Redraw when more street tiles are ready.
         let street = store.frame(visible: visibleUnitRect, zoom: camera.zoom)
         let markers = displayMarkers
+        let names = endpointNames(markers)
         ZStack(alignment: .topLeading) {
             Canvas(rendersAsynchronously: false) { ctx, _ in
                 if !street.coversView { drawLand(&ctx) }
@@ -218,7 +236,7 @@ private struct MapLayer: View, Animatable {
                 drawGrid(&ctx)
                 drawVisitedCountries(&ctx)
                 if showsCountryLabels { drawCountryLabels(&ctx) }
-                if camera.zoom >= StreetTileStore.labelCameraZoom { drawStreetLabels(street.labels, avoiding: markers, &ctx) }
+                if camera.zoom >= StreetTileStore.labelCameraZoom { drawStreetLabels(street.labels, avoiding: markers, names: names, &ctx) }
                 drawRoutes(&ctx)
             }
             .onTapGesture(coordinateSpace: .local) { location in
@@ -227,7 +245,7 @@ private struct MapLayer: View, Animatable {
             .accessibilityHidden(true)
 
             ForEach(markers) { marker in
-                markerView(marker)
+                markerView(marker, name: names[marker.id])
                     .position(marker.position)
             }
         }
@@ -313,9 +331,9 @@ private struct MapLayer: View, Animatable {
         }
     }
 
-    private func drawStreetLabels(_ labels: [StreetLabel], avoiding markers: [DisplayMarker], _ ctx: inout GraphicsContext) {
+    private func drawStreetLabels(_ labels: [StreetLabel], avoiding markers: [DisplayMarker], names: [String: EndpointName], _ ctx: inout GraphicsContext) {
         let zoom = camera.zoom - 1
-        var occupied: [CGRect] = []
+        var occupied = names.values.map(\.rect)
         for marker in markers {
             let p = marker.position
             occupied.append(CGRect(x: p.x - 20, y: p.y - 20, width: 40, height: 40))
@@ -544,12 +562,55 @@ private struct MapLayer: View, Animatable {
         }
     }
 
+    /// Where the name of a journey's endpoint goes, relative to its dot.
+    private struct EndpointName {
+        let offset: CGFloat
+        let rect: CGRect
+    }
+
+    /// Finds room for each endpoint's name: next to its dot, or just past the circle covering the dot.
+    /// A name with no room, or one that is already shown, is left out.
+    private func endpointNames(_ markers: [DisplayMarker]) -> [String: EndpointName] {
+        guard camera.zoom > 3.2 else { return [:] }
+        var occupied: [CGRect] = markers.compactMap { marker in
+            let p = marker.position
+            switch marker.kind {
+            case .single(let m) where m.kind == .endpoint: return nil
+            case .single: return CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28)
+            case .cluster: return CGRect(x: p.x - 18, y: p.y - 18, width: 36, height: 36)
+            case .city(let name, _):
+                let width = CGFloat(name.count) * 7.5 + 60
+                return CGRect(x: p.x - width / 2, y: p.y - 14, width: width, height: 28)
+            }
+        }
+        var names: [String: EndpointName] = [:]
+        var shown = Set<String>()
+        // City names say more than airport codes, so they choose first.
+        let endpoints = markers.compactMap { marker -> (id: String, label: String, isCode: Bool, position: CGPoint, isSelected: Bool)? in
+            guard case .single(let m) = marker.kind, m.kind == .endpoint, let label = m.label else { return nil }
+            return (marker.id, label, label != m.cityName, marker.position, selection != nil && m.target == selection)
+        }
+        .sorted { ($0.isSelected ? 0 : 1, $0.isCode ? 1 : 0, $0.id) < ($1.isSelected ? 0 : 1, $1.isCode ? 1 : 0, $1.id) }
+        for e in endpoints where !shown.contains(e.label) {
+            let width = CGFloat(e.label.count) * 7 + 6
+            for offset: CGFloat in [-13, 13, -28, 28] {
+                let rect = CGRect(x: e.position.x - width / 2, y: e.position.y + offset - 7, width: width, height: 14)
+                guard !occupied.contains(where: { $0.intersects(rect) }) else { continue }
+                occupied.append(rect)
+                shown.insert(e.label)
+                names[e.id] = EndpointName(offset: offset, rect: rect)
+                break
+            }
+        }
+        return names
+    }
+
     @ViewBuilder
-    private func markerView(_ marker: DisplayMarker) -> some View {
+    private func markerView(_ marker: DisplayMarker, name: EndpointName?) -> some View {
         switch marker.kind {
         case .single(let m):
             switch m.kind {
-            case .endpoint: EndpointMarkerView(marker: m, showsLabel: camera.zoom > 3.2, isSelected: m.target == selection && selection != nil)
+            case .endpoint: EndpointMarkerView(marker: m, labelOffset: name?.offset, isSelected: m.target == selection && selection != nil)
                 .onTapGesture { onSelect(m.target) }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(m.title)
@@ -676,7 +737,8 @@ private struct PlaceMarkerView: View {
 
 private struct EndpointMarkerView: View {
     let marker: MapMarker
-    let showsLabel: Bool
+    /// Height of the name relative to the dot; nil when there is no room for it.
+    let labelOffset: CGFloat?
     let isSelected: Bool
 
     var body: some View {
@@ -685,12 +747,12 @@ private struct EndpointMarkerView: View {
                 .fill(marker.color)
                 .frame(width: isSelected ? 12 : 9, height: isSelected ? 12 : 9)
                 .overlay(Circle().strokeBorder(Palette.card, lineWidth: 2))
-            if showsLabel, let label = marker.label {
+            if let labelOffset, let label = marker.label {
                 Text(label)
                     .font(.atlas(.caption2, .bold))
                     .foregroundStyle(Palette.text)
                     .fixedSize()
-                    .offset(x: 0, y: -13)
+                    .offset(y: labelOffset)
             }
         }
         .frame(width: 30, height: 30)
