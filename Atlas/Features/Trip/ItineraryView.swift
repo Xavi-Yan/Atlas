@@ -351,6 +351,7 @@ struct ItineraryRow: View {
                     Text(entry.title)
                         .font(.atlas(.subheadline))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)  // Keeps a train's or flight's number in view.
                         .strikethrough(entry.isMuted)
                     if entry.arrivalDayOffset != 0 {
                         Text(entry.arrivalDayOffset > 0 ? "+\(entry.arrivalDayOffset)" : "\(entry.arrivalDayOffset)")
@@ -365,15 +366,11 @@ struct ItineraryRow: View {
                         .font(.caption)
                         .foregroundStyle(Palette.textSecondary)
                         .lineLimit(1)
-                    if trailingSpace > 0 {
-                        // Keeps the whole first line for the train or flight name.
-                        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                        statusBadge
-                    }
+                    if badgeIsBelow { statusBadge }
                 }
             }
-            Spacer(minLength: trailingSpace > 0 ? 0 : 4)
-            if trailingSpace == 0 { statusBadge }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !badgeIsBelow { statusBadge }
         }
         .padding(.horizontal, Metrics.hPadding)
         .padding(.trailing, trailingSpace)
@@ -387,6 +384,9 @@ struct ItineraryRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
+
+    /// At the largest text sizes a row that also holds a control has no width left for the badge.
+    private var badgeIsBelow: Bool { trailingSpace > 0 && typeSize.isAccessibilitySize }
 
     @ViewBuilder private var statusBadge: some View {
         if let status = entry.statusText {
