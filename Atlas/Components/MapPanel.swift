@@ -264,7 +264,7 @@ private struct PanelSurface<Content: View>: View {
         .foregroundStyle(Palette.text)
         .background(Palette.paper)
         .clipShape(edge)
-        .overlay(alignment: .top) { doubleRule }
+        .overlay(alignment: .top) { topRule }
         .shadow(color: .black.opacity(0.18), radius: 10, y: -1)
     }
 }
@@ -274,18 +274,13 @@ private extension PanelSurface {
         UnevenRoundedRectangle(topLeadingRadius: Metrics.sheetCorner, topTrailingRadius: Metrics.sheetCorner, style: .continuous)
     }
 
-    /// The thick-and-thin border around a printed map, along the panel's top edge.
-    var doubleRule: some View {
-        ZStack {
-            edge.strokeBorder(Palette.rule, lineWidth: 1.5)
-            UnevenRoundedRectangle(topLeadingRadius: Metrics.sheetCorner - 3, topTrailingRadius: Metrics.sheetCorner - 3, style: .continuous)
-                .inset(by: 3.5)
-                .strokeBorder(Palette.rule, lineWidth: 0.75)
-        }
-        .frame(height: 60)
-        .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45)))
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    /// A thin line along the panel's top edge, fading out down the sides.
+    var topRule: some View {
+        edge.strokeBorder(Palette.rule, lineWidth: 1)
+            .frame(height: 60)
+            .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45)))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

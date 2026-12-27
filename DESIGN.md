@@ -17,7 +17,7 @@
 **Field Atlas**: parchment, ink and thin rules, like a printed atlas or a traveler's notebook. It fits the name, and it keeps the app quiet so the places stand out. Everything is defined in `DesignTokens.swift` and `StreetMapStyle`.
 
 - **Map.** Pale sea, parchment land, soft green parks, with lines of latitude and longitude at world zoom. Routes are drawn in ink on top.
-- **Paper and rules.** Pages are paper, cards are a lighter sheet with a thin outline, and the panel's top edge has the double rule of a printed map. No textures, no fake folds.
+- **Paper and rules.** Pages are paper, cards are a lighter sheet with a thin outline, and the panel's top edge has the same thin line. No textures, no fake folds.
 - **Light and dark.** Dark mode is the same atlas by lamplight: the map, the panel and every colour have a dark version. The map redraws when the appearance changes.
 - **Category colours**:
 
