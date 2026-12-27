@@ -11,7 +11,7 @@ xcodebuild test -project Atlas.xcodeproj -scheme Atlas -destination 'platform=iO
 ### Latest result (2026-12-25, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
 
 ```
-✔ Test run with 154 tests in 17 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
+✔ Test run with 155 tests in 17 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
 ** TEST SUCCEEDED **
 ```
 
@@ -28,7 +28,7 @@ The 5 skipped tests were last run on 2026-12-25 on the iPhone 17 simulator, wher
 | Persistence and relationships | **Persistence and relationships** (5): dining visit + memory + photo bytes round-trip through a fresh context, inverses maintained; date-only values stay dates; deleting a trip cascades to every record, memory and media asset but keeps `Place`s; deleting a record removes its memories but keeps the trip; catalog places are de-duplicated |
 | Restaurant counts and Footprints aggregation | **Footprints statistics** (8): visits vs. unique restaurants, with planned and skipped excluded; only completed journeys count, with time and distance; connections are transit stops and returning home isn't a visit; a long layover with a visit *is* a visit; places de-duplicated across trips, plus the year filter; friend trips respect permissions; sample-data totals are internally consistent |
 | No duplicate seeding | **Sample data** (5): seeding twice, or with the version flag lost, never duplicates; the sample data meets the brief (Japan is the next trip, New York follows, nothing in a future trip looks finished, at least 2 complete dining visits with memories, past road trip, at least 3 friends, honest flight routes); Japan has the same dates on five launch days from December to May 18, and moves on a year after that; Reset removes only sample data |
-| Shared panel | **Map panel** (10): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; a trip opens on its places, not on the flight from home; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
+| Shared panel | **Map panel** (11): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; a trip opens on its places, not on the flight from home; sample friends come back once, without the sample trips; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
 | Street map | **Offline street map** (8): every place in the sample trips has building-level data; the whole world has coastlines; sample drives and trains follow real roads and tracks end to end; tiles contain roads, buildings and English names; missing detail falls back to a wider tile; tiles draw into an image; two maps on screen both load fully; damaged or missing files don't crash |
 | Offline operation | **Offline resources** (4): the world map loads from the bundle (more than 150 countries); search works offline, including codes and diacritics; Houston→Tokyo great circle arcs north at about 10,700 km; projection round-trips |
 

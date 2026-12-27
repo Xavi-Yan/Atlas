@@ -59,6 +59,11 @@ struct FootprintsStats {
     var journeyCount: Int { journeys.count }
     var countryCount: Int { visitedCountryCodes.count }
     var cityCount: Int { cities.count }
+
+    /// Nothing has been marked done yet.
+    var isEmpty: Bool {
+        completedTrips.isEmpty && journeys.isEmpty && visitedCountryCodes.isEmpty && stayCount == 0 && visitCount == 0 && diningCount == 0
+    }
 }
 
 enum FootprintsCalculator {

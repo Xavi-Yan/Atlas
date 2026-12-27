@@ -74,6 +74,16 @@
 - **One tap.** The button sits beside the itinerary row, not inside it, so the row still opens the journey or stay. A hotel's check-in and check-out rows each open the card on their own side. The last request used comes back next time, separately for journeys and hotels.
 - **Text never breaks inside a word.** It shrinks to fit the longest word or phrase, then the card's height, and scrolls only when nothing fits.
 
+## Empty tabs
+
+Trip, Friends and Footprints share one empty page (`EmptyPages.swift`), so an empty app still feels like Atlas.
+
+- **Something odd at sea.** Old atlases filled empty seas with monsters. Trip shows a suitcase that sailed without you, Friends a sea monster, and Footprints an island with a couch and a fridge. They are drawn in ink on a wave line that runs across the panel.
+- **Same shape every time.** Three header lines, a drawing, a headline, a short text and one hint about what to do next.
+- **An arrow, not a second button.** Add Trip is already in the tab bar, so a dashed arrow points to it. On iPad the tab bar is at the top, so a button takes the arrow's place.
+- **Dry, not cute.** One joke per page, and the text still says what the tab is for.
+- With Reduce Motion on, the drawings stand still. VoiceOver reads a short description of each.
+
 ## Accessibility
 
 - Every icon-only control has an accessibility label. Map markers expose their name and category as buttons.

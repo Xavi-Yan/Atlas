@@ -49,6 +49,14 @@ enum SampleDataSeeder {
         defaults.removeObject(forKey: defaultsKey)
     }
 
+    /// Brings back only the fictional friends and the trips they share. Never adds them twice.
+    static func addSampleFriends(context: ModelContext, today: DayKey) {
+        let existing = (try? context.fetchCount(FetchDescriptor<FriendProfile>(predicate: #Predicate { $0.isSample }))) ?? 0
+        guard existing == 0 else { return }
+        seedFriends(Builder(context: context), today: today)
+        try? context.save()
+    }
+
     static func seed(context: ModelContext, today: DayKey) {
         let b = Builder(context: context)
         seedJapan(b, today: today)

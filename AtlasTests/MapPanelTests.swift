@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 import Testing
 @testable import Atlas
@@ -143,5 +144,25 @@ struct MapPanelTests {
         map.fit(MapContentBuilder.content(for: trip).allPoints, maxZoom: 12, animated: false)
         #expect(!map.isFitted(to: area, maxZoom: 12))
         #expect(map.camera.zoom < 3)
+    }
+
+    @Test("Sample friends can be brought back once, without the sample trips")
+    func sampleFriendsReturn() throws {
+        let container = try Fixture.container()
+        let context = container.mainContext
+        let today = Fixture.day("2027-02-01")
+        SampleDataSeeder.addSampleFriends(context: context, today: today)
+        SampleDataSeeder.addSampleFriends(context: context, today: today)
+        let friends = try context.fetch(FetchDescriptor<FriendProfile>())
+        let trips = try context.fetch(FetchDescriptor<Trip>())
+        #expect(friends.count == 3)
+        #expect(!trips.isEmpty && trips.allSatisfy { !$0.isMine })
+        // Their travel is not yours, so Footprints stays empty until you mark something done.
+        #expect(FootprintsCalculator.compute(trips: trips.filter(\.isMine), today: today).isEmpty)
+        let mine = Fixture.trip("Kyoto", "2027-01-02", "2027-01-05", in: context)
+        let a = Fixture.place("A", city: "A", cc: "JP", tz: "Asia/Tokyo", lat: 35, lon: 135, in: context)
+        let b = Fixture.place("B", city: "B", cc: "JP", tz: "Asia/Tokyo", lat: 34, lon: 136, in: context)
+        Fixture.journey(mine, .train, from: a, to: b, depart: ("2027-01-02", 9, 0), arrive: ("2027-01-02", 10, 0), in: context)
+        #expect(!FootprintsCalculator.compute(trips: [mine], today: today).isEmpty)
     }
 }

@@ -59,6 +59,7 @@ private struct FriendsHomeView: View {
     let trips: [Trip]
 
     @Environment(AppState.self) private var app
+    @Environment(\.modelContext) private var context
     @State private var map = MapController()
     @State private var selectedFriendID: UUID?
     @State private var selection: MapTarget?
@@ -80,7 +81,7 @@ private struct FriendsHomeView: View {
         MapPanelScreen(map: map, onReady: { fit(animated: false) }) {
             AtlasMapView(controller: map, content: content, selection: selection, friendBadges: badges, onSelect: select)
         } controls: {
-            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show all friends") {
+            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: friends.isEmpty ? "Reset map" : "Show all friends") {
                 selection = nil
                 fit(animated: true)
             }
@@ -94,21 +95,29 @@ private struct FriendsHomeView: View {
             }
         } panel: { bottomInset in
             header(activeCount: active.count, upcomingCount: upcoming.count, tripCount: active.count + upcoming.count + past.count)
-            PanelScroll(bottomInset: bottomInset) {
-                if friends.isEmpty {
-                    ContentUnavailableView("No Friends Yet", systemImage: "person.2", description: Text("Friends' shared trips will appear here."))
+            if friends.isEmpty {
+                EmptyPage(tab: .friends, bottomInset: bottomInset) {
+                    // There are no accounts, so the sample friends are the only ones to add.
+                    Button { SampleDataSeeder.addSampleFriends(context: context, today: app.today) } label: {
+                        Label("Add Sample Friends", systemImage: "person.2").font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.atlas)
                 }
-                tripSection("Traveling Now", active)
-                tripSection("Upcoming", upcoming)
-                tripSection("Shared Trips", past)
-                friendsSection
-                sharingSection
+            } else {
+                PanelScroll(bottomInset: bottomInset) {
+                    tripSection("Traveling Now", active)
+                    tripSection("Upcoming", upcoming)
+                    tripSection("Shared Trips", past)
+                    friendsSection
+                    sharingSection
+                }
             }
         }
         .onChange(of: selectedFriendID) { _, _ in
             selection = nil
             fit(animated: true)
         }
+        .onChange(of: friends.isEmpty) { _, _ in fit(animated: true) }
         .sheet(isPresented: $showingPrivacy) { PrivacyInfoView() }
     }
 
@@ -120,8 +129,8 @@ private struct FriendsHomeView: View {
         let color: Color = activeCount > 0 ? Palette.success : upcomingCount > 0 ? Palette.accent : Palette.textSecondary
         let who = selectedFriendID == nil ? Format.count(friends.count, "friend") : (visibleFriends.first?.name ?? "")
         return PanelHeader(eyebrow: eyebrow, eyebrowColor: color, title: "Friends",
-                           subtitle: "\(who) · \(Format.count(tripCount, "shared trip"))",
-                           detail: "Shared plans, not live locations") {
+                           subtitle: friends.isEmpty ? "Shared plans, not live locations" : "\(who) · \(Format.count(tripCount, "shared trip"))",
+                           detail: friends.isEmpty ? nil : "Shared plans, not live locations") {
             Button { showingPrivacy = true } label: { PanelIcon(symbol: "hand.raised.fill") }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Privacy")

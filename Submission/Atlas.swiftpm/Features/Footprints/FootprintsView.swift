@@ -56,7 +56,7 @@ private struct FootprintsHomeView: View {
                 withAnimation(.snappy) { selection = target }
             }
         } controls: {
-            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show everywhere I've been") {
+            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: stats.isEmpty ? "Reset map" : "Show everywhere I've been") {
                 selection = nil
                 fit(animated: true)
             }
@@ -69,22 +69,19 @@ private struct FootprintsHomeView: View {
             }
         } panel: { bottomInset in
             header(stats: stats, years: years)
-            PanelScroll(bottomInset: bottomInset) {
-                HeadlineGrid(items: [
-                    ("Countries", "\(stats.countryCount)", "globe"),
-                    ("Cities", "\(stats.cityCount)", "building.2"),
-                    ("Trips", "\(stats.completedTrips.count)", "suitcase.rolling"),
-                    ("Journeys", "\(stats.journeyCount)", "point.topleft.down.to.point.bottomright.curvepath"),
-                ])
-                TransportStatsSection(stats: stats)
-                StayStatsSection(stats: stats)
-                PlaceStatsSection(stats: stats)
-                DiningStatsSection(stats: stats)
-                CountriesSection(stats: stats)
-                TripsByYearSection(trips: stats.completedTrips) { app.footprintsPath.open(.trip($0.id)) }
-                Text("Counts include only items you've marked Completed, Stayed or Visited. Connections are listed as transit stops, not visits.")
-                    .font(.caption)
-                    .foregroundStyle(Palette.textSecondary)
+            if stats.isEmpty {
+                EmptyPage(tab: .footprints, bottomInset: bottomInset) {
+                    if trips.isEmpty {
+                        AddTripHint(text: "Get off the couch")
+                    } else {
+                        Button { app.selectedTab = .trip } label: {
+                            Label("Go to My Trips", systemImage: "airplane.departure").font(.subheadline.weight(.semibold))
+                        }
+                        .buttonStyle(.atlas)
+                    }
+                }
+            } else {
+                PanelScroll(bottomInset: bottomInset) { statistics(stats) }
             }
         }
         .onChange(of: year) { _, _ in
@@ -96,15 +93,35 @@ private struct FootprintsHomeView: View {
             if let year, !years.contains(year) { select(year: nil) }
         }
         .onChange(of: stats.journeyCount) { _, _ in fit(animated: true) }
+        .onChange(of: stats.isEmpty) { _, _ in fit(animated: true) }
         .sheet(isPresented: $showingAbout) { AboutView() }
+    }
+
+    @ViewBuilder
+    private func statistics(_ stats: FootprintsStats) -> some View {
+        HeadlineGrid(items: [
+            ("Countries", "\(stats.countryCount)", "globe"),
+            ("Cities", "\(stats.cityCount)", "building.2"),
+            ("Trips", "\(stats.completedTrips.count)", "suitcase.rolling"),
+            ("Journeys", "\(stats.journeyCount)", "point.topleft.down.to.point.bottomright.curvepath"),
+        ])
+        TransportStatsSection(stats: stats)
+        StayStatsSection(stats: stats)
+        PlaceStatsSection(stats: stats)
+        DiningStatsSection(stats: stats)
+        CountriesSection(stats: stats)
+        TripsByYearSection(trips: stats.completedTrips) { app.footprintsPath.open(.trip($0.id)) }
+        Text("Counts include only items you've marked Completed, Stayed or Visited. Connections are listed as transit stops, not visits.")
+            .font(.caption)
+            .foregroundStyle(Palette.textSecondary)
     }
 
     private func header(stats: FootprintsStats, years: [Int]) -> some View {
         let tripCount = stats.completedTrips.count
         return PanelHeader(eyebrow: year.map { "In \($0)" } ?? "All time", eyebrowColor: Palette.footprints, title: "Footprints",
-                           subtitle: tripCount == 0 ? "No completed trips yet"
+                           subtitle: stats.isEmpty ? "Only travel you've marked done" : tripCount == 0 ? "No completed trips yet"
                                : "\(Format.count(tripCount, "trip")) · \(Format.distance(km: stats.totalDistanceKm))",
-                           detail: "Only travel you've marked done") {
+                           detail: stats.isEmpty ? nil : "Only travel you've marked done") {
             Button { showingAbout = true } label: { PanelIcon(symbol: "info") }
                 .buttonStyle(.plain)
                 .accessibilityLabel("About Atlas")

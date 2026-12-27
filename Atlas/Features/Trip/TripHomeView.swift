@@ -19,7 +19,6 @@ struct TripHomeView: View {
 
 struct NoTripView: View {
     let hasPastTrips: Bool
-    @Environment(AppState.self) private var app
     @State private var map = MapController()
     @State private var showingPicker = false
 
@@ -27,35 +26,23 @@ struct NoTripView: View {
         MapPanelScreen(map: map, onReady: { map.showWorld(animated: false) }) {
             AtlasMapView(controller: map, content: MapContent())
         } controls: {
-            EmptyView()
+            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Reset map") { map.showWorld(animated: true) }
         } callout: {
             EmptyView()
         } panel: { bottomInset in
-            PanelHeader(eyebrow: "No upcoming trips", title: "Where to next?", subtitle: "Plan a trip to see it here") {
+            PanelHeader(eyebrow: "No upcoming trips", title: "Where to next?", subtitle: "The whole map is open") {
                 EmptyView()
             } chips: {
                 EmptyView()
             }
-            PanelScroll(bottomInset: bottomInset) {
-                VStack(spacing: 14) {
-                    Text("Create a trip to bring flights, trains, stays, places and restaurants together on one map and one timeline.")
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button {
-                        app.isCreatingTrip = true
-                    } label: {
-                        Label("Add Trip", systemImage: "plus")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                    }
-                    .buttonStyle(.atlasProminent)
+            EmptyPage(tab: .trip, bottomInset: bottomInset) {
+                HStack {
                     if hasPastTrips {
-                        Button("Browse Past Trips") { showingPicker = true }
-                            .foregroundStyle(.tint)
+                        Button("Past Trips") { showingPicker = true }
+                            .buttonStyle(.atlas)
                             .font(.subheadline.weight(.semibold))
                     }
+                    AddTripHint(text: "Catch it here")
                 }
             }
         }
