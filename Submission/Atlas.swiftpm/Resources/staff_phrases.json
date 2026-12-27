@@ -1,5 +1,5 @@
 {
- "notice": "Phrases for the Show This to Staff card. Written in advance: nothing is translated while the app runs. Keys inside a text: 'default', a travel mode, or 'arriving'. '|' marks where a line may break; it is never shown.",
+ "notice": "Phrases for the Show This to Staff card. Written in advance: nothing is translated while the app runs. Keys inside a text: 'default', a travel mode, or 'arriving'. 'settings' says where a request is offered (journeys if missing); at a hotel, 'arriving' is check-in. '|' marks where a line may break; it is never shown.",
  "languages": [
   {
    "code": "en",
@@ -39,6 +39,133 @@
  ],
  "requests": [
   {
+   "id": "checkIn",
+   "symbol": "key",
+   "settings": [
+    "stay"
+   ],
+   "text": {
+    "en": {
+     "default": "I have a reservation. I'd like to check in, please."
+    },
+    "ja": {
+     "default": "予約して|います。|チェックインを|お願いします。"
+    }
+   },
+   "side": "arriving"
+  },
+  {
+   "id": "checkOut",
+   "symbol": "door.left.hand.open",
+   "settings": [
+    "stay"
+   ],
+   "text": {
+    "en": {
+     "default": "I'd like to check out, please."
+    },
+    "ja": {
+     "default": "チェックアウトを|お願いします。"
+    }
+   },
+   "side": "departing"
+  },
+  {
+   "id": "holdLuggage",
+   "symbol": "suitcase",
+   "settings": [
+    "stay"
+   ],
+   "text": {
+    "en": {
+     "default": "Could you keep my luggage after I check out?",
+     "arriving": "Could you keep my luggage until I can check in?"
+    },
+    "ja": {
+     "default": "チェックアウトの|あと、|荷物を|預かって|いただけますか。",
+     "arriving": "チェックイン|まで、|荷物を|預かって|いただけますか。"
+    }
+   }
+  },
+  {
+   "id": "roomHelp",
+   "symbol": "figure.roll",
+   "settings": [
+    "stay"
+   ],
+   "text": {
+    "en": {
+     "default": "I use a wheelchair. Could you help me to the exit?",
+     "arriving": "I use a wheelchair. Could you show me to my room?"
+    },
+    "ja": {
+     "default": "車いすを|使っています。|出口まで|案内して|いただけますか。",
+     "arriving": "車いすを|使っています。|部屋まで|案内して|いただけますか。"
+    }
+   }
+  },
+  {
+   "id": "roomProblem",
+   "symbol": "wrench.and.screwdriver",
+   "settings": [
+    "stay"
+   ],
+   "text": {
+    "en": {
+     "default": "Something in my room isn't working. Could you take a look?"
+    },
+    "ja": {
+     "default": "部屋の設備が|壊れている|ようです。|見て|いただけますか。"
+    }
+   }
+  },
+  {
+   "id": "breakfast",
+   "symbol": "fork.knife",
+   "settings": [
+    "stay"
+   ],
+   "text": {
+    "en": {
+     "default": "What time is breakfast, and where?"
+    },
+    "ja": {
+     "default": "朝食は|何時から、|どこで|食べられますか。"
+    }
+   }
+  },
+  {
+   "id": "callTaxi",
+   "symbol": "car",
+   "settings": [
+    "stay"
+   ],
+   "text": {
+    "en": {
+     "default": "Could you call a taxi for me?"
+    },
+    "ja": {
+     "default": "タクシーを|呼んで|いただけますか。"
+    }
+   }
+  },
+  {
+   "id": "takeMeHere",
+   "symbol": "mappin.and.ellipse",
+   "settings": [
+    "stay"
+   ],
+   "text": {
+    "en": {
+     "default": "Please take me here."
+    },
+    "ja": {
+     "default": "この場所まで|お願いします。"
+    }
+   },
+   "side": "arriving"
+  },
+  {
    "id": "elevator",
    "symbol": "arrow.up.arrow.down.square",
    "text": {
@@ -48,7 +175,11 @@
     "ja": {
      "default": "エレベーターの|場所を|教えて|いただけますか。"
     }
-   }
+   },
+   "settings": [
+    "journey",
+    "stay"
+   ]
   },
   {
    "id": "stepFree",
@@ -60,7 +191,11 @@
     "ja": {
      "default": "階段を|使えません。|階段を使わずに|行ける道は|ありますか。"
     }
-   }
+   },
+   "settings": [
+    "journey",
+    "stay"
+   ]
   },
   {
    "id": "wheelchair",
@@ -130,7 +265,11 @@
     "ja": {
      "default": "バリアフリー|トイレは|どこですか。"
     }
-   }
+   },
+   "settings": [
+    "journey",
+    "stay"
+   ]
   },
   {
    "id": "writing",
@@ -142,7 +281,11 @@
     "ja": {
      "default": "耳が|聞こえにくい|です。|紙に書いて|いただけますか。"
     }
-   }
+   },
+   "settings": [
+    "journey",
+    "stay"
+   ]
   },
   {
    "id": "luggage",

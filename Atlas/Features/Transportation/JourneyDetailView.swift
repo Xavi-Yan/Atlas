@@ -16,7 +16,7 @@ struct JourneyDetailView: View {
             if !memories.isReadOnly, let trip = journey.trip {
                 VStack(spacing: 10) {
                     PlansChangedSection(journey: journey, trip: trip)
-                    StaffCardButton(journey: journey)
+                    StaffCardButton(subject: .journey(journey))
                 }
             }
             schedule

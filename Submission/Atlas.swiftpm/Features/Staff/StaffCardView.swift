@@ -1,16 +1,22 @@
 import SwiftUI
 
-/// "Show This to Staff": a full-screen card to hold up to someone at a station, airport or pier.
+/// "Show This to Staff": a full-screen card to hold up to someone at a station, airport, pier or hotel.
 struct StaffCardView: View {
-    let journey: Journey
+    let subject: StaffSubject
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("atlas.staffRequest") private var requestID = "elevator"
+    /// The last request used, remembered separately for journeys and hotels.
+    @AppStorage private var requestID: String
     @State private var side: StaffSide
     @State private var isChoosing = false
 
-    init(journey: Journey) {
-        self.journey = journey
-        _side = State(initialValue: journey.staffSide())
+    /// Without a `side`, the card opens on the end that fits the current time.
+    init(subject: StaffSubject, side: StaffSide? = nil) {
+        self.subject = subject
+        _requestID = switch subject {
+        case .journey: AppStorage(wrappedValue: "elevator", "atlas.staffRequest")
+        case .stay: AppStorage(wrappedValue: "checkIn", "atlas.staffStayRequest")
+        }
+        _side = State(initialValue: side ?? subject.side())
     }
 
     private let book = StaffPhrasebook.shared
@@ -18,7 +24,7 @@ struct StaffCardView: View {
     var body: some View {
         VStack(spacing: 0) {
             topBar
-            if let card = StaffCard.make(for: journey, side: side, requestID: requestID) {
+            if let card = subject.card(side: side, requestID: requestID) {
                 GeometryReader { space in
                     // The largest size that fits; past the smallest, the card scrolls.
                     ViewThatFits(in: .vertical) {
@@ -34,7 +40,7 @@ struct StaffCardView: View {
                 }
             } else {
                 ContentUnavailableView("Nothing to show", systemImage: "person.text.rectangle",
-                                       description: Text("Add a station to this journey first."))
+                                       description: Text("Add a place to this item first."))
             }
             Button { isChoosing = true } label: {
                 Label("Change Request", systemImage: "text.bubble")
@@ -61,9 +67,9 @@ struct StaffCardView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close")
-            if journey.origin != nil && journey.destination != nil {
-                Picker("Which station", selection: $side) {
-                    ForEach(StaffSide.allCases) { Text($0.title).tag($0) }
+            if !subject.sides.isEmpty {
+                Picker(subject.setting == .stay ? "Check-in or check-out" : "Which station", selection: $side) {
+                    ForEach(subject.sides) { Text(subject.title(of: $0)).tag($0) }
                 }
                 .pickerStyle(.segmented)
             } else {
@@ -74,9 +80,9 @@ struct StaffCardView: View {
     }
 
     private var requestList: some View {
-        let selected = book.request(id: requestID, side: side)?.id
+        let selected = book.request(id: requestID, side: side, in: subject.setting)?.id
         return AtlasNavigationStack {
-            List(book.requests(for: side)) { request in
+            List(book.requests(for: side, in: subject.setting)) { request in
                 Button {
                     requestID = request.id
                     isChoosing = false
@@ -84,7 +90,7 @@ struct StaffCardView: View {
                     HStack(spacing: 14) {
                         Image(systemName: request.symbol).font(.title3).foregroundStyle(Palette.accent)
                             .frame(width: 32).accessibilityHidden(true)
-                        Text(request.text(in: "en", mode: journey.mode, side: side) ?? "").foregroundStyle(Palette.text)
+                        Text(request.text(in: "en", mode: subject.mode, side: side) ?? "").foregroundStyle(Palette.text)
                         Spacer(minLength: 8)
                         if request.id == selected {
                             Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Palette.accent).accessibilityHidden(true)
@@ -118,7 +124,7 @@ private struct StaffCardText: View {
         VStack(alignment: .leading, spacing: 28 * scale) {
             VStack(alignment: .leading, spacing: 10 * scale) {
                 line(card.place, size: 36, weight: .heavy)
-                if let journey = card.journey { line(journey, size: 26, weight: .semibold) }
+                if let detail = card.detail { line(detail, size: 26, weight: .semibold) }
                 if let time = card.time { line(time, size: 22, weight: .medium) }
             }
             Rectangle().fill(.black).frame(height: 3).accessibilityHidden(true)
@@ -176,21 +182,21 @@ private struct StaffCardText: View {
     }
 }
 
-/// Opens the card from the journey's own page.
+/// Opens the card from the journey's or hotel's own page.
 struct StaffCardButton: View {
-    let journey: Journey
+    let subject: StaffSubject
     @Environment(AppState.self) private var app
     @State private var isPresented = false
 
     var body: some View {
-        if journey.canShowToStaff(today: app.today) {
+        if subject.canShow(today: app.today) {
             Button { isPresented = true } label: {
                 Label("Show This to Staff", systemImage: "person.text.rectangle")
                     .fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 4)
             }
             .buttonStyle(.atlas)
-            .accessibilityHint("Shows a large-print card with this journey and a request")
-            .fullScreenCover(isPresented: $isPresented) { StaffCardView(journey: journey) }
+            .accessibilityHint("Shows a large-print card with this \(subject.setting == .stay ? "hotel" : "journey") and a request")
+            .fullScreenCover(isPresented: $isPresented) { StaffCardView(subject: subject) }
         }
     }
 }

@@ -487,7 +487,7 @@ RESTAURANTS = [
     ('foodhallen', 'Foodhallen', 'amsterdam', 52.3667, 4.8691, 'foodHall', 'Food Hall'),
 ]
 
-# Names as station and airport staff read them, for the "Show This to Staff" card.
+# Names as station, airport and hotel staff read them, for the "Show This to Staff" card.
 LOCAL_NAMES = {
     'city-tokyo': '東京', 'city-kyoto': '京都', 'city-osaka': '大阪', 'city-nara': '奈良', 'city-hiroshima': '広島',
     'city-sapporo': '札幌', 'city-fukuoka': '福岡', 'city-nagoya': '名古屋', 'city-hakone': '箱根', 'city-yokohama': '横浜',
@@ -497,6 +497,9 @@ LOCAL_NAMES = {
     'stn-nagoya-station': '名古屋駅', 'stn-kyoto-station': '京都駅', 'stn-shin-osaka-station': '新大阪駅',
     'stn-osaka-station': '大阪駅', 'stn-nara-station': '奈良駅', 'stn-hiroshima-station': '広島駅',
     'bus-busta-shinjuku': 'バスタ新宿', 'bus-kyoto-bus-terminal': '京都駅バスターミナル', 'bus-kawaguchiko-station': '河口湖駅',
+    'stay-park-hyatt-tokyo': 'パーク ハイアット 東京', 'stay-tokyo-station-hotel': '東京ステーションホテル',
+    'stay-gracery-shinjuku': 'ホテルグレイスリー新宿', 'stay-hiiragiya': '柊家旅館', 'stay-thousand-kyoto': 'ザ・サウザンド京都',
+    'stay-ace-kyoto': 'エースホテル京都', 'stay-conrad-osaka': 'コンラッド大阪', 'stay-cross-hotel-osaka': 'クロスホテル大阪',
 }
 
 

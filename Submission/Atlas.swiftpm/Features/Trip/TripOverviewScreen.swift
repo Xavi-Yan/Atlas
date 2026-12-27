@@ -32,6 +32,13 @@ enum EditorRequest: Identifiable {
     }
 }
 
+/// The staff card to open, and the end of a stay it opens on.
+struct StaffCardRequest: Identifiable {
+    let subject: StaffSubject
+    var side: StaffSide?
+    var id: UUID { subject.id }
+}
+
 /// The heart of Atlas: one map and one timeline for everything in a trip.
 struct TripOverviewScreen: View {
     let trip: Trip
@@ -49,7 +56,7 @@ struct TripOverviewScreen: View {
     @State private var selection: MapTarget?
     @State private var detailRef: ItineraryRef?
     @State private var editor: EditorRequest?
-    @State private var staffJourney: Journey?
+    @State private var staffRequest: StaffCardRequest?
     @State private var memoryToShow: Memory?
     @State private var pendingDelete: ItineraryRef?
     @State private var confirmTripDelete = false
@@ -118,7 +125,7 @@ struct TripOverviewScreen: View {
                 showingCheck = false
             }
         }
-        .fullScreenCover(item: $staffJourney) { StaffCardView(journey: $0) }
+        .fullScreenCover(item: $staffRequest) { StaffCardView(subject: $0.subject, side: $0.side) }
         .confirmationDialog("Delete this item?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
             Button("Delete", role: .destructive) { if let ref = pendingDelete { delete(ref) } }
         } message: {
@@ -162,13 +169,13 @@ struct TripOverviewScreen: View {
                     permissions: permissions,
                     bottomInset: bottomInset,
                     duePlans: mode.isReadOnly ? 0 : duePlanCount,
-                    staffRefs: mode.isReadOnly ? [] : Set(trip.journeys.filter { $0.canShowToStaff(today: app.today) }.map { .journey($0.id) }),
+                    staffRefs: mode.isReadOnly ? [] : staffRefs,
                     warnings: mode.isReadOnly ? [] : trip.planWarnings(today: app.today).filter { !trip.hiddenWarnings.contains($0.id) },
                     onReviewWarnings: { showingCheck = true },
                     showsPicker: { if case .home = mode { return true } else { return false } }(),
                     activeTripCount: { if case .home(let s) = mode { return s.activeTrips.count } else { return 0 } }(),
                     onSelect: open,
-                    onShowStaff: { ref in staffJourney = trip.journeys.first { .journey($0.id) == ref } },
+                    onShowStaff: showStaffCard,
                     onAdd: { editor = .add($0) },
                     onPicker: { showingPicker = true },
                     onCity: focusCity,
@@ -255,6 +262,24 @@ struct TripOverviewScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Filter map, currently \(filter.title)")
+        }
+    }
+
+    // MARK: Show This to Staff
+
+    private var staffRefs: Set<ItineraryRef> {
+        Set(trip.journeys.filter { $0.canShowToStaff(today: app.today) }.map { .journey($0.id) }
+            + trip.stays.filter { $0.canShowToStaff(today: app.today) }.map { .stay($0.id) })
+    }
+
+    /// A hotel has a row for each end of the stay, and its card opens on that end.
+    private func showStaffCard(_ entry: ItineraryEntry) {
+        switch entry.ref {
+        case .journey(let id):
+            staffRequest = trip.journeys.first { $0.id == id }.map { StaffCardRequest(subject: .journey($0)) }
+        case .stay(let id):
+            staffRequest = trip.stays.first { $0.id == id }.map { StaffCardRequest(subject: .stay($0), side: entry.kind == .checkOut ? .departing : .arriving) }
+        case .visit, .dining: break
         }
     }
 

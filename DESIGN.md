@@ -71,7 +71,7 @@
 ### Show This to Staff
 
 - **Made to be read by someone else.** Black on white even in dark mode, the request largest, the local language first with English under it. The screen stays awake.
-- **One tap.** The button sits beside the itinerary row, not inside it, so the row still opens the journey. The last request used comes back next time.
+- **One tap.** The button sits beside the itinerary row, not inside it, so the row still opens the journey or stay. A hotel's check-in and check-out rows each open the card on their own side. The last request used comes back next time, separately for journeys and hotels.
 - **Text never breaks inside a word.** It shrinks to fit the longest word or phrase, then the card's height, and scrolls only when nothing fits.
 
 ## Accessibility

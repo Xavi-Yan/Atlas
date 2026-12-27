@@ -186,14 +186,15 @@ Matching is diacritic- and width-insensitive. A future MapKit or provider-backed
 
 ### Show This to Staff (`StaffCard`, `StaffPhrasebook`, `StaffCardView`)
 
-A large-print card for station, airport and pier staff, made from a saved `Journey`.
+A large-print card for station, airport, pier and hotel staff, made from a saved `Journey` or `Stay` (`StaffSubject`).
 
 - **Bundled phrases.** `staff_phrases.json` holds every request in English and Japanese, with versions for flights, buses, ferries and arriving. `|` marks where a line may break, because Japanese has no spaces.
+- **Hotels** have their own requests (`settings` in the file) and share a few, such as the elevator. The two ends are check-in and check-out. Airbnbs and vacation rentals have no front desk, so they don't offer a card.
 - **No machine translation.** In a test of 8 requests with the on-device model, "I use a wheelchair. Could you help me board?" was refused by the safety filter, "write that down" came back as "finish writing", and "I'm on the wrong platform" lost the platform. Apple's Translation framework needs language packs that an offline device may not have.
 - **Local names** come from `localName` in the place catalog, found by `Place.catalogID`, so saved trips need no migration. A station the traveler renamed or typed shows exactly what they typed.
 - **Language** follows the country of the station shown. Without bundled phrases the card is in English and says so.
 - **Adding a language**: add an entry to `languages`, a text for every request, and local names in `Tools/build_catalog.py`. The tests fail if a phrase is missing.
-- **Private details** (seat, booking reference, notes) are not part of `StaffCard` at all.
+- **Private details** (seat, room, booking reference, price, notes) are not part of `StaffCard` at all.
 
 ## App lifecycle
 

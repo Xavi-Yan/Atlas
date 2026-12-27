@@ -11,7 +11,7 @@ xcodebuild test -project Atlas.xcodeproj -scheme Atlas -destination 'platform=iO
 ### Latest result (2026-12-25, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
 
 ```
-✔ Test run with 150 tests in 17 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
+✔ Test run with 154 tests in 17 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
 ** TEST SUCCEEDED **
 ```
 
@@ -34,7 +34,7 @@ The 5 skipped tests were last run on 2026-12-25 on the iPhone 17 simulator, wher
 
 ### Show This to Staff
 
-`StaffCardTests` (13): every request exists in every language, mode and end of the journey; every Japanese station and airport has its local name; the Kyoto card word for word; arriving, reported delays, other countries, missing and renamed details; seat, booking reference and notes never appear; when the button is offered.
+`StaffCardTests` (17): every request exists in every language, mode and end of the journey; every Japanese station, airport and hotel has its local name; the Kyoto card word for word; arriving, reported delays, other countries, missing and renamed details; seat, room, booking reference, price and notes never appear; when the button is offered. For hotels: the ryokan card word for word at check-in and check-out; hotel and journey requests stay apart; no card for apartments or finished stays; an arrival after midnight still opens on check-in.
 
 Checked by hand in the iPhone 17 simulator (2026-12-25): open the card from the row and the journey page, switch ends, change the request, long airport names, dark mode, and the largest text size. The Japanese wording was compared with Apple's offline translation back into English, which catches big mistakes only. **A fluent speaker has not checked it.**
 

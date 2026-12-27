@@ -48,8 +48,8 @@ struct StaffCardTests {
         }
     }
 
-    @Test func everyJapaneseStationAndAirportHasItsLocalName() {
-        let kinds: Set<PlaceKind> = [.station, .airport, .busStation, .port, .city]
+    @Test func everyJapaneseStationAirportAndHotelHasItsLocalName() {
+        let kinds: Set<PlaceKind> = [.station, .airport, .busStation, .port, .city, .accommodation]
         let places = PlaceCatalog.shared.entries.filter { $0.countryCode == "JP" && kinds.contains($0.placeKind) }
         #expect(places.count > 20)
         for place in places { #expect(place.localName?.isEmpty == false, "\(place.name)") }
@@ -62,7 +62,7 @@ struct StaffCardTests {
         let card = try card(japan.train)
         #expect(card.languageCode == "ja")
         #expect(card.place == .init(english: "Tokyo Station", local: "東京駅"))
-        #expect(card.journey == .init(english: "Nozomi 225 to Kyoto Station", local: "のぞみ225号 → 京都駅"))
+        #expect(card.detail == .init(english: "Nozomi 225 to Kyoto Station", local: "のぞみ225号 → 京都駅"))
         #expect(card.time?.local?.hasSuffix(") 11:00発") == true)
         #expect(card.time?.english.hasPrefix("Departs Sun") == true)
         #expect(card.request.english == "Could you point me to the elevator?")
@@ -95,7 +95,7 @@ struct StaffCardTests {
         let japan = try Japan()
         let flight = try #require(japan.trip.journeys.first { $0.serviceNumber == "JL 112" })
         #expect(try card(flight, .departing, "platform").request.local == "この便の搭乗口はどこですか。")
-        #expect(try card(flight).journey?.local == "JL 112 → 羽田空港")
+        #expect(try card(flight).detail?.local == "JL 112 → 羽田空港")
         #expect(try card(japan.train, .arriving, "wheelchair").request.english.contains("exit"))
         // A platform question makes no sense after arriving, so the card falls back to the first request.
         #expect(try card(japan.train, .arriving, "platform").request.english.contains("elevator"))
@@ -107,7 +107,7 @@ struct StaffCardTests {
         let home = try #require(japan.trip.journeys.first { $0.serviceNumber == "NH 114" })
         #expect(try card(home).languageCode == "ja")
         // Nothing local to add for Houston, so the line appears once, in English.
-        #expect(try card(home).journey == .init(english: "NH 114 to George Bush Intercontinental", local: nil))
+        #expect(try card(home).detail == .init(english: "NH 114 to George Bush Intercontinental", local: nil))
         let houston = try card(home, .arriving)
         #expect(houston.languageCode == nil && houston.request.local == nil && houston.place.local == nil)
         #expect(houston.englishOnlyReason == nil, "English is the local language there")
@@ -126,7 +126,7 @@ struct StaffCardTests {
         j.departureTime = nil; j.arrivalTime = nil
         let card = try card(j)
         #expect(card.place == .init(english: "Alpha", local: nil))
-        #expect(card.journey == .init(english: "Ferry to Beta", local: nil))
+        #expect(card.detail == .init(english: "Ferry to Beta", local: nil))
         #expect(card.time == .init(english: "Departs Wed, Jun 2", local: "6月2日(水)発"))
         #expect(card.request.local != nil)
         #expect(try self.card(j, .arriving).time == nil)
@@ -162,5 +162,78 @@ struct StaffCardTests {
         let departure = try #require(train.departureTime)
         #expect(train.staffSide(now: departure.addingTimeInterval(-60)) == .departing)
         #expect(train.staffSide(now: departure.addingTimeInterval(60)) == .arriving)
+    }
+
+    // MARK: Hotels
+
+    @Test func hotelCardForCheckInAndCheckOut() throws {
+        let japan = try Japan()
+        let ryokan = try #require(japan.trip.stays.first { $0.name == "Hiiragiya Ryokan" })
+        let arriving = try #require(StaffCard.make(for: ryokan, side: .arriving, requestID: "checkIn"))
+        #expect(arriving.languageCode == "ja" && arriving.englishOnlyReason == nil)
+        #expect(arriving.place == .init(english: "Hiiragiya Ryokan", local: "柊家旅館"))
+        #expect(arriving.detail?.english == "Sun, May 23 – Tue, May 25 (2\u{00A0}nights)")
+        #expect(arriving.detail?.local == "5月23日(日)〜5月25日(火)(2泊)")
+        #expect(arriving.time?.local == "チェックイン 15:00")
+        #expect(arriving.request.local == "予約しています。チェックインをお願いします。")
+        // Checking in makes no sense on the way out, so the card moves to checking out.
+        let departing = try #require(StaffCard.make(for: ryokan, side: .departing, requestID: "checkIn"))
+        #expect(departing.time?.local == "チェックアウト 10:00")
+        #expect(departing.request.english.contains("check out"))
+    }
+
+    @Test func hotelRequestsAndJourneyRequestsStayApart() {
+        for side in StaffSide.allCases {
+            let hotel = book.requests(for: side, in: .stay), journey = book.requests(for: side)
+            #expect(hotel.first?.id == (side == .arriving ? "checkIn" : "checkOut"))
+            #expect(journey.first?.id == "elevator")
+            #expect(!hotel.contains { ["platform", "exit", "wheelchair"].contains($0.id) })
+            #expect(!journey.contains { ["checkIn", "checkOut", "breakfast", "takeMeHere"].contains($0.id) })
+            for request in hotel {
+                for language in book.languages {
+                    #expect(request.text(in: language.code, mode: nil, side: side)?.isEmpty == false, "\(request.id) \(language.code)")
+                }
+            }
+        }
+    }
+
+    @Test func privateHotelDetailsNeverAppear() throws {
+        let japan = try Japan()
+        for stay in japan.trip.stays {
+            stay.confirmationCode = "SECRETCODE"; stay.roomDetails = "SECRETROOM"; stay.notes = "SECRETNOTE"
+            stay.price = 98765; stay.currencyCode = "SECRETCURRENCY"
+            for side in StaffSide.allCases {
+                for request in book.requests(for: side, in: .stay) {
+                    let card = "\(try #require(StaffCard.make(for: stay, side: side, requestID: request.id)))"
+                    #expect(!card.contains("SECRET") && !card.contains("98765"))
+                }
+            }
+        }
+    }
+
+    @Test func offeredOnlyForStaysAheadWithAFrontDesk() throws {
+        let context = ModelContext(try Fixture.container())
+        let place = Fixture.place("Inn", kind: .accommodation, city: "Kyoto", cc: "JP", tz: "Asia/Tokyo", in: context)
+        let stay = Stay(place: place, category: .hotel, checkIn: Fixture.day("2027-06-02"), checkOut: Fixture.day("2027-06-04"))
+        context.insert(stay)
+        #expect(stay.canShowToStaff(today: Fixture.day("2027-06-01")))
+        #expect(stay.canShowToStaff(today: Fixture.day("2027-06-04")))
+        #expect(!stay.canShowToStaff(today: Fixture.day("2027-06-05")))
+        for category in [StayCategory.airbnb, .vacationRental] {
+            stay.category = category
+            #expect(!stay.canShowToStaff(today: Fixture.day("2027-06-01")))
+        }
+        stay.category = .hostel
+        for status in [BookingStatus.completed, .cancelled] {
+            stay.bookingStatus = status
+            #expect(!stay.canShowToStaff(today: Fixture.day("2027-06-01")))
+        }
+        // An arrival after midnight still opens on check-in.
+        let zone = Fixture.tz("Asia/Tokyo")
+        #expect(stay.staffSide(now: Fixture.day("2027-06-03").date(hour: 1, minute: 0, in: zone)) == .arriving)
+        #expect(stay.staffSide(now: Fixture.day("2027-06-03").date(hour: 9, minute: 0, in: zone)) == .departing)
+        // No times saved: the line is left out, and a typed name is shown as typed.
+        let card = try #require(StaffCard.make(for: stay, side: .arriving, requestID: "checkIn"))
+        #expect(card.time == nil && card.place == .init(english: "Inn", local: nil) && card.request.local != nil)
     }
 }

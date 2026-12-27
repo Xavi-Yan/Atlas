@@ -12,6 +12,8 @@ struct StayDetailView: View {
                         subtitle: [stay.category.title, stay.place?.locality].compactMap { $0 }.joined(separator: " · "),
                         badge: StatusBadge(text: stay.bookingStatus.title, color: stay.bookingStatus == .completed ? Palette.success : Palette.stay))
 
+            if !isShared && !memories.isReadOnly { StaffCardButton(subject: .stay(stay)) }
+
             HStack(spacing: 0) {
                 milestone("Check-in", day: stay.checkInDay, time: stay.checkInTime, alignment: .leading)
                 VStack(spacing: 2) {

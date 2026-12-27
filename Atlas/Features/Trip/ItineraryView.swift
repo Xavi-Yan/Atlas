@@ -64,14 +64,14 @@ struct ItinerarySheetRoot: View {
     let permissions: SharingPermissions?
     let bottomInset: CGFloat
     let duePlans: Int
-    /// Journeys whose row offers "Show This to Staff".
+    /// Journeys and hotels whose rows offer "Show This to Staff".
     var staffRefs: Set<ItineraryRef> = []
     var warnings: [PlanWarning] = []
     var onReviewWarnings: () -> Void = {}
     var showsPicker = false
     var activeTripCount = 0
     let onSelect: (ItineraryRef) -> Void
-    var onShowStaff: (ItineraryRef) -> Void = { _ in }
+    var onShowStaff: (ItineraryEntry) -> Void = { _ in }
     let onAdd: (AddKind) -> Void
     let onPicker: () -> Void
     let onCity: (String) -> Void
@@ -119,7 +119,7 @@ struct ItinerarySheetRoot: View {
                                         .accessibilitySortPriority(1)
                                         // Beside the row's own button, not inside it, so each has its own tap and VoiceOver stop.
                                         .overlay(alignment: .trailing) {
-                                            if offersCard { StaffRowButton(title: entry.title) { onShowStaff(entry.ref) } }
+                                            if offersCard { StaffRowButton(title: entry.title) { onShowStaff(entry) } }
                                         }
                                         .accessibilityElement(children: .contain)
                                         .id(entry.id)
@@ -396,7 +396,7 @@ struct ItineraryRow: View {
     }
 }
 
-/// One tap from the itinerary to the card for station staff.
+/// One tap from the itinerary to the card for station or hotel staff.
 struct StaffRowButton: View {
     /// How much of the row it takes, beyond the row's normal trailing padding.
     static let width: CGFloat = 40
