@@ -31,6 +31,7 @@ enum Palette {
     static let dining = ink(0x8F3560, dark: 0xE59BBC)
     /// Large colored cards. They stay deep in dark mode, where a bright one would glare.
     static let brick = ink(0xA63D2B, dark: 0x7E3325)
+    static let plum = ink(0x7F2F57, dark: 0x632746)
     static let forest = ink(0x3F6B32, dark: 0x35552C)
     /// The evening sky behind the hotel on Footprints, and the light text on it and the cards above.
     static let night = ink(0x23404F, dark: 0x2C4350)

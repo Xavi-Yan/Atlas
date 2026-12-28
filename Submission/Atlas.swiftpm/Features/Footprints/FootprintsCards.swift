@@ -58,7 +58,7 @@ struct FootprintsCards: View {
     private var food: some View {
         FootprintCard(title: "Food", value: Format.count(stats.diningCount, "meal"),
                       lines: [Format.count(stats.cuisines.count, "kind") + " of food"],
-                      action: "All Food", graphText: stats.cuisines.prefix(4).map { "\($0.title), \($0.count)" }.joined(separator: ". "),
+                      action: "All Food", fill: Palette.plum, ink: Palette.onNight, graphText: stats.cuisines.prefix(4).map { "\($0.title), \($0.count)" }.joined(separator: ". "),
                       onOpen: { onOpen(.food) }) {
             PlateStacks(cuisines: Array(stats.cuisines.prefix(typeSize >= .xxLarge ? 3 : 4)))
         }
@@ -274,15 +274,15 @@ struct PlateStacks: View {
                     VStack(spacing: -5) {
                         ForEach(0..<PlateStack.plates(for: cuisine.count, most: most), id: \.self) { plate in
                             ZStack {
-                                Ellipse().fill(Palette.dining)
-                                Ellipse().inset(by: 2.5).stroke(Palette.onColor.opacity(0.55), lineWidth: 1)
+                                Ellipse().fill(Palette.onNight)
+                                Ellipse().inset(by: 2.5).stroke(Palette.plum.opacity(0.45), lineWidth: 1)
                             }
-                            .overlay(Ellipse().stroke(Palette.card, lineWidth: 1))
+                            .overlay(Ellipse().stroke(Palette.plum, lineWidth: 1))
                             .frame(width: 38, height: 13)
                             .zIndex(Double(-plate))
                         }
                     }
-                    Text(cuisine.title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Palette.textSecondary)
+                    Text(cuisine.title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Palette.onNight.opacity(0.86))
                 }
                 .frame(width: 46)
             }
