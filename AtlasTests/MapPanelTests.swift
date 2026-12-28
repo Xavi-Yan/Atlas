@@ -101,6 +101,29 @@ struct MapPanelTests {
         #expect(path.isEmpty)
     }
 
+    @Test("Going back from an item reopens the Footprints sheet it came from, as it was left")
+    func footprintsSheetReopens() throws {
+        let app = AppState()
+        let page = FootprintsPage(.food)
+        page.toggle("meals")
+        page.scrollOffset = 400
+        app.footprintsPage = page
+        app.openFromFootprintsPage(.trip(UUID()))
+        #expect(app.footprintsPage == nil && app.footprintsPath.count == 1)
+        app.footprintsPath.goBack()
+        #expect(app.footprintsPage === page && page.expanded == ["meals"] && page.scrollOffset == 400)
+
+        // Tapping the tab goes all the way back to the first page.
+        app.openFromFootprintsPage(.trip(UUID()))
+        app.showFootprintsHome()
+        #expect(app.footprintsPage == nil && app.footprintsPath.isEmpty)
+
+        // A past trip opened from the first page has no sheet to go back to.
+        app.footprintsPath.open(.trip(UUID()))
+        app.footprintsPath.goBack()
+        #expect(app.footprintsPage == nil)
+    }
+
     @Test("Worldwide travel is centered in the part of the map above the panel")
     func fitsWorldAbovePanel() {
         let map = MapController()

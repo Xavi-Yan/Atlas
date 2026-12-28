@@ -69,7 +69,7 @@ struct RootTabView: View {
                 } else if newValue == app.selectedTab {
                     // Tapping the current tab returns to its first page.
                     if newValue == .memories { app.memoriesPath.goToRoot() }
-                    if newValue == .footprints { app.footprintsPath.goToRoot() }
+                    if newValue == .footprints { app.showFootprintsHome() }
                 } else {
                     app.selectedTab = newValue
                 }

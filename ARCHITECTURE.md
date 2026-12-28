@@ -72,7 +72,7 @@ Lifecycle depends only on dates. It never depends on the status of individual re
 
 ### Footprints statistics (`FootprintsCalculator.compute`)
 
-`FootprintsGraphs.swift` turns the statistics into what each graph shows (bars, windows, plates, outlines), apart from the drawing, so it can be tested. `CountryOutline` keeps the largest landmass and the islands near it, so France isn't a speck beside French Guiana. The front page is `FootprintsCards`; the pages behind it are `FootprintsTopicPage`, which share one year filter.
+`FootprintsGraphs.swift` turns the statistics into what each graph shows (bars, windows, plates, outlines), apart from the drawing, so it can be tested. `CountryOutline` keeps the largest landmass and the islands near it, so France isn't a speck beside French Guiana. The front page is `FootprintsCards`; the pages behind it are sheets (`FootprintsSheet`), which share one year filter. What a sheet looks like (scroll position, chosen item, filter, open lists, map) is in a `FootprintsPage`, which outlives it: `AppState` keeps it while one of its items is open on the panel, and presents it again when that item closes.
 
 - **What counts.** Only Completed journeys, Stayed stays and Visited places or restaurants count. Planned, skipped and cancelled records never count.
 - **No double counting.**

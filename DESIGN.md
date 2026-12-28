@@ -47,7 +47,7 @@
 - **One frame for every tab.** Switching tabs changes only the content. The panel keeps its height, and the title, buttons and chips stay in the same places. Opening an album or a past trip keeps the same frame too.
 - **Scroll to expand.** Dragging up anywhere on the panel raises it before its content scrolls. Dragging down at the top of the content lowers it. A quick flick moves one height at a time.
 - **A short trip header.** The name, one line for dates and cities, three round buttons and the filters. The year appears only when it isn't obvious. Choosing a city moves only the map, so the cities are in the map's own button, with Whole Trip and With Flights.
-- **Back means back.** An item opened from Footprints or an album returns there, not to the trip's timeline.
+- **Back means back.** An item opened from a Footprints sheet or an album returns there, not to the trip's timeline.
 - **Lists that add up.** Footprints groups stays by the big hotel groups, Airbnb and Other, so every stay is in the list and the rows add up to the totals. Planned stays are mentioned but not counted.
 - **Panel heights.**
   - *Compact*: the header only, so the whole map is visible.
@@ -69,6 +69,7 @@
 ### Footprints
 
 - **One card, one number, one graph.** Miles by year, a hotel with a lit window for each night, a stack of plates for each kind of food, the countries' own shapes. The whole card opens its page.
+- **Pages are sheets.** They are for reading and playing with, so they get the whole screen, like Add Trip. Stays, Food, Places and Countries have a small map that follows what you tap. A flight, a hotel or a meal opens on the panel with the big map, like everywhere else, and Back returns to the sheet exactly as it was. The top of each sheet has its card's color, so it feels like the card, opened up.
 - **One drawing for each page, and the drawing is the data.** A plane flies the real distance around a globe. Every key on the rack is a real stay, every stamp a place, and the bill adds up meals instead of prices. Plain lists follow underneath.
 - **Our own drawings.** No airline or hotel logos, which are trademarks, and nothing borrowed from other travel apps.
 - **Deep colors at night.** Large colored cards keep dark backgrounds in dark mode.

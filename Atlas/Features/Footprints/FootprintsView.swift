@@ -2,7 +2,6 @@ import SwiftUI
 import SwiftData
 
 nonisolated enum FootprintsRoute: Hashable {
-    case topic(FootprintsTopic)
     case trip(UUID, item: ItineraryRef? = nil)
 }
 
@@ -10,7 +9,7 @@ nonisolated enum FootprintsRoute: Hashable {
 struct FootprintsView: View {
     @Environment(AppState.self) private var app
     @Query(sort: \Trip.startDayKey) private var trips: [Trip]
-    /// Shared by the front page and the pages behind its cards.
+    /// Shared by the front page and the sheets behind its cards.
     @State private var year: Int?
 
     var body: some View {
@@ -20,9 +19,6 @@ struct FootprintsView: View {
                 .tint(Palette.footprints)
         } page: { route in
             switch route {
-            case .topic(let topic):
-                FootprintsTopicPage(topic: topic, trips: trips, year: $year)
-                    .tint(Palette.footprints)
             case .trip(let id, let item):
                 if let trip = trips.first(where: { $0.id == id }) {
                     TripOverviewScreen(trip: trip, mode: .pushed, initialItem: item) { app.footprintsPath.goBack() }
@@ -34,11 +30,11 @@ struct FootprintsView: View {
             let existing = Set(ids)
             app.footprintsPath.removeAll {
                 switch $0 {
-                case .topic: false
                 case .trip(let id, _): !existing.contains(id)
                 }
             }
         }
+        .sheet(item: $app.footprintsPage) { FootprintsSheet(page: $0, trips: trips, year: $year) }
     }
 }
 
@@ -89,7 +85,7 @@ private struct FootprintsHomeView: View {
                 }
             } else {
                 PanelScroll(bottomInset: bottomInset) {
-                    FootprintsCards(stats: stats) { app.footprintsPath.open(.topic($0)) }
+                    FootprintsCards(stats: stats) { app.footprintsPage = FootprintsPage($0) }
                     TripsByYearSection(trips: stats.completedTrips) { app.footprintsPath.open(.trip($0.id)) }
                 }
             }
@@ -136,31 +132,6 @@ extension FootprintsStats {
 }
 
 // MARK: - Building blocks
-
-struct HeadlineGrid: View {
-    let items: [(String, String, String)]
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-            ForEach(items, id: \.0) { item in
-                VStack(alignment: .leading, spacing: 6) {
-                    Image(systemName: item.2).font(.footnote.weight(.semibold)).foregroundStyle(Palette.footprints)
-                        .frame(height: 18)
-                    Text(item.1)
-                        .font(.atlas(.largeTitle, .semibold).monospacedDigit())
-                        .contentTransition(.numericText())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                    Text(item.0).font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
-                .cardBackground()
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-}
 
 struct BarRow: View {
     let title: String

@@ -69,7 +69,17 @@ final class AppState {
     var today = DayKey.today()
     /// Pages opened inside the Memories and Footprints tabs.
     var memoriesPath: [MemoriesRoute] = []
-    var footprintsPath: [FootprintsRoute] = []
+    var footprintsPath: [FootprintsRoute] = [] {
+        didSet {
+            guard footprintsPath.isEmpty, !oldValue.isEmpty else { return }
+            footprintsPage = pageToReopen
+            pageToReopen = nil
+        }
+    }
+    /// The sheet open on Footprints.
+    var footprintsPage: FootprintsPage?
+    /// The sheet that closed to show one of its items. Going back from the item reopens it.
+    private var pageToReopen: FootprintsPage?
 
     /// A trip the user picked manually in the Trip tab; persisted across launches.
     var manualTripID: UUID? {
@@ -83,6 +93,19 @@ final class AppState {
     func refreshToday() {
         let now = DayKey.today()
         if now != today { today = now }
+    }
+
+    /// Closes the sheet and opens one of its items on the panel, with the big map.
+    func openFromFootprintsPage(_ route: FootprintsRoute) {
+        pageToReopen = footprintsPage
+        footprintsPage = nil
+        footprintsPath.open(route)
+    }
+
+    /// Back to the first page of Footprints, not to a sheet.
+    func showFootprintsHome() {
+        pageToReopen = nil
+        footprintsPath.goToRoot()
     }
 
     /// Shows a trip in the Trip tab (after creation, or from Footprints).

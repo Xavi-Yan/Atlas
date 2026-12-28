@@ -302,7 +302,7 @@ private struct AbovePanel<Content: View>: View {
 }
 
 /// Credit required by OpenStreetMap's licence, shown while its data is on screen.
-private struct StreetMapCredit: View {
+struct StreetMapCredit: View {
     let map: MapController
 
     var body: some View {
@@ -511,15 +511,17 @@ struct PanelChipRow<Content: View>: View {
 struct PanelChip: View {
     let title: String
     let isSelected: Bool
+    /// Text and underline color on a colored background.
+    var ink: Color?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title).font(.footnote.weight(isSelected ? .bold : .medium))
                 .padding(.vertical, 7)
-                .foregroundStyle(isSelected ? Palette.text : Palette.textSecondary)
+                .foregroundStyle(ink?.opacity(isSelected ? 1 : 0.86) ?? (isSelected ? Palette.text : Palette.textSecondary))
                 .overlay(alignment: .bottom) {
-                    Capsule().fill(.tint).frame(height: 2).opacity(isSelected ? 1 : 0)
+                    Capsule().fill(ink.map(AnyShapeStyle.init) ?? AnyShapeStyle(.tint)).frame(height: 2).opacity(isSelected ? 1 : 0)
                 }
                 .contentShape(.rect.inset(by: -8))
         }

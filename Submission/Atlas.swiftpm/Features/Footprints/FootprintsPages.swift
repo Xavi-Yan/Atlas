@@ -1,57 +1,179 @@
 import SwiftUI
 
-/// The page behind one card. Its map shows only what the page is about.
-struct FootprintsTopicPage: View {
+/// The page behind a card, and everything that makes it look the way it was left. It outlives the
+/// sheet, which closes while one of its items is open on the panel.
+@Observable
+final class FootprintsPage: Identifiable {
     let topic: FootprintsTopic
+    let map = MapController()
+    var selection: MapTarget?
+    /// The kind of journey shown on Journeys.
+    var mode: TravelMode?
+    /// The lists that show all of their items.
+    var expanded: Set<String> = []
+    @ObservationIgnored var scrollOffset: CGFloat = 0
+    @ObservationIgnored var mapIsPlaced = false
+
+    init(_ topic: FootprintsTopic) { self.topic = topic }
+
+    func toggle(_ list: String) { expanded.formSymmetricDifference([list]) }
+}
+
+/// A sheet with one part of the travel history. Its small map shows only what the page is about.
+struct FootprintsSheet: View {
+    let page: FootprintsPage
     let trips: [Trip]
     @Binding var year: Int?
 
     @Environment(AppState.self) private var app
-    @State private var map = MapController()
-    @State private var selection: MapTarget?
+    @Environment(SheetState.self) private var panel
+    @Environment(\.dismiss) private var dismiss
+    @State private var position: ScrollPosition
+    @State private var titleIsHidden = false
+
+    init(page: FootprintsPage, trips: [Trip], year: Binding<Int?>) {
+        self.page = page
+        self.trips = trips
+        _year = year
+        _position = State(initialValue: ScrollPosition(y: page.scrollOffset))
+    }
 
     private var stats: FootprintsStats { FootprintsCalculator.compute(trips: trips, year: year, today: app.today) }
 
     var body: some View {
         let stats = stats
-        let content = stats.mapContent(for: topic)
-        MapPanelScreen(map: map, onReady: { fit(animated: false) }) {
-            AtlasMapView(controller: map, content: content, selection: selection, highlightedCountries: stats.visitedCountryCodes, showsCountryLabels: false) { target in
-                withAnimation(.snappy) { selection = target }
+        let topic = page.topic
+        AtlasNavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    header(stats)
+                    VStack(alignment: .leading, spacing: 24) {
+                        if showsMap(stats) { map(stats) }
+                        content(stats)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(Metrics.hPadding)
+                }
+                .tint(Palette.footprints)
             }
-        } controls: {
-            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show all") {
-                selection = nil
-                fit(animated: true)
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+                page.scrollOffset = offset
+                titleIsHidden = offset > 60
             }
-        } callout: {
-            // The key rack shows its own card for the chosen stay.
-            if topic != .stays, let item = stats.item(for: selection) {
-                MapCallout(symbol: item.symbol, color: item.color, title: item.title, subtitle: item.subtitle,
-                           onOpen: { open(item.trip, item.ref) }, onClose: { withAnimation(.snappy) { selection = nil } })
+            .atlasPage()
+            .navigationTitle(topic.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(titleIsHidden ? nil : .dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                // The header has its own large title; this one takes over once that has scrolled away.
+                ToolbarItem(placement: .principal) {
+                    Text(topic.title).font(.atlas(.headline)).opacity(titleIsHidden ? 1 : 0).accessibilityHidden(!titleIsHidden)
+                }
             }
-        } panel: { bottomInset in
-            PanelHeader(eyebrow: "Footprints", eyebrowColor: Palette.footprints, title: topic.title, subtitle: subtitle(stats),
-                        onBack: { app.footprintsPath.goBack() }) {
-                EmptyView()
-            } chips: {
-                FootprintsYears(year: $year, trips: trips)
-            }
-            PanelScroll(bottomInset: bottomInset) { page(stats) }
         }
+        .environment(page)
         .onChange(of: year) { _, _ in
-            selection = nil
+            page.selection = nil
+            page.expanded = []
             fit(animated: true)
         }
     }
 
+    /// The card's color, with the title and the years.
+    private func header(_ stats: FootprintsStats) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(page.topic.title).font(.atlas(.largeTitle, .bold)).foregroundStyle(Palette.onNight).accessibilityAddTraits(.isHeader)
+            Text(subtitle(stats)).font(.subheadline).foregroundStyle(Palette.onNight.opacity(0.86))
+            FootprintsYears(year: $year, trips: trips, ink: Palette.onNight)
+        }
+        .padding(.horizontal, Metrics.hPadding)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Reaches up behind the Done button, and stays there when the page is pulled down.
+        .background(alignment: .bottom) { page.topic.color.frame(height: 1200) }
+    }
+
+    // MARK: Map
+
+    /// Journeys has its globe, and every route is on the front page.
+    private func showsMap(_ stats: FootprintsStats) -> Bool {
+        page.topic == .countries ? stats.countryCount > 0 : page.topic != .journeys && !stats.mapContent(for: page.topic).markers.isEmpty
+    }
+
     @ViewBuilder
-    private func page(_ stats: FootprintsStats) -> some View {
-        switch topic {
+    private func map(_ stats: FootprintsStats) -> some View {
+        VStack(spacing: 10) {
+            AtlasMapView(controller: page.map, content: stats.mapContent(for: page.topic), selection: page.selection,
+                         highlightedCountries: stats.visitedCountryCodes, interactive: false, showsCountryLabels: false) { target in
+                withAnimation(.snappy) { page.selection = target }
+            }
+            .frame(height: 220)
+            .clipShape(.rect(cornerRadius: Metrics.corner, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Metrics.corner, style: .continuous).strokeBorder(Palette.rule, lineWidth: 0.75))
+            .overlay(alignment: .bottomLeading) { StreetMapCredit(map: page.map).padding(12) }
+            .overlay(alignment: .topTrailing) {
+                MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show all") {
+                    page.selection = nil
+                    fit(animated: true)
+                }
+                .padding(8)
+            }
+            .onAppear {
+                page.map.insets = EdgeInsets(top: 24, leading: 48, bottom: 24, trailing: 48)
+                guard !page.mapIsPlaced else { return }
+                page.mapIsPlaced = true
+                DispatchQueue.main.async { fit(animated: false) }
+            }
+            if page.topic == .stays, let stay = stats.chosenStay(page.selection) {
+                FootprintsItemCard(title: stay.place.name, subtitle: facts(stay), color: StayGroupInk.color(stay.group)) { open(stay.stays[0].trip, .stay(stay.stays[0].id)) }
+                    .accessibilityHint("Opens the latest stay here")
+            } else if let item = stats.item(for: page.selection) {
+                FootprintsItemCard(title: item.title, subtitle: item.subtitle, color: item.color) { open(item.trip, item.ref) }
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private func facts(_ p: StayPlace) -> String {
+        [p.group == StayGroup.other ? p.stays[0].category.title : p.group, p.place.city, Format.count(p.nights, "night"),
+         p.stays.count > 1 ? Format.count(p.stays.count, "stay") : p.stays[0].checkInDay.mediumText].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func focus(_ place: Place) {
+        guard place.hasValidCoordinate else { return }
+        showMap()
+        page.map.fit([MapProjection.project(place.coordinate)], maxZoom: 11)
+    }
+
+    private func focusCountry(_ code: String) {
+        guard let box = CountryOutline.path(for: code)?.boundingRect else { return }
+        showMap()
+        page.map.fit([box.origin, CGPoint(x: box.maxX, y: box.maxY)], maxZoom: 7)
+    }
+
+    /// Something further down moved the map, so it has to be in view.
+    private func showMap() {
+        if page.scrollOffset > 120 { withAnimation(.smooth) { position.scrollTo(edge: .top) } }
+    }
+
+    private func fit(animated: Bool) {
+        let stats = stats
+        let markers = stats.mapContent(for: page.topic).allPoints
+        let points = page.topic == .countries ? stats.mapPoints : markers
+        if points.isEmpty { page.map.showWorld(animated: animated) } else { page.map.fit(points, maxZoom: 5, animated: animated) }
+    }
+
+    // MARK: Content
+
+    @ViewBuilder
+    private func content(_ stats: FootprintsStats) -> some View {
+        switch page.topic {
         case .journeys:
             if stats.journeyCount == 0 { nothing("journeys") } else { JourneysPage(stats: stats) { open($0.trip, .journey($0.id)) } }
         case .stays:
-            StaysPage(stats: stats, selection: $selection, onChoose: focus) { open($0.trip, .stay($0.id)) }
+            StaysPage(stats: stats, onChoose: focus)
         case .food:
             if stats.diningCount == 0 { nothing("meals") } else { FoodPage(stats: stats) { open($0.trip, .dining($0.id)) } }
         case .places:
@@ -66,7 +188,7 @@ struct FootprintsTopicPage: View {
     }
 
     private func subtitle(_ stats: FootprintsStats) -> String {
-        switch topic {
+        switch page.topic {
         case .journeys: "\(Format.count(stats.journeyCount, "journey")) · \(Format.distance(km: stats.totalDistanceKm))"
         case .stays: "\(Format.count(stats.stayCount, "stay")) · \(Format.count(stats.totalNights, "night"))"
         case .food: "\(Format.count(stats.diningCount, "meal")) · \(Format.count(stats.diningCities, "city", "cities"))"
@@ -76,40 +198,57 @@ struct FootprintsTopicPage: View {
     }
 
     private func open(_ trip: Trip?, _ ref: ItineraryRef) {
-        if let trip { app.footprintsPath.open(.trip(trip.id, item: ref)) }
-    }
-
-    private func focus(_ place: Place) {
-        guard place.hasValidCoordinate else { return }
-        map.fit([MapProjection.project(place.coordinate)], maxZoom: 11)
-    }
-
-    private func focusCountry(_ code: String) {
-        guard let box = CountryOutline.path(for: code)?.boundingRect else { return }
-        map.fit([box.origin, CGPoint(x: box.maxX, y: box.maxY)], maxZoom: 7)
-    }
-
-    private func fit(animated: Bool) {
-        let stats = stats
-        let markers = stats.mapContent(for: topic).allPoints
-        let points = topic == .countries || markers.isEmpty ? stats.mapPoints : markers
-        if points.isEmpty { map.showWorld(animated: animated) } else { map.fit(points, maxZoom: 5, animated: animated) }
+        guard let trip else { return }
+        // Leave room for the big map, which is why the item opens there. It is lowered first and
+        // without animation, out of sight behind the sheet, so the item's page starts at that height.
+        panel.detent = .medium
+        app.openFromFootprintsPage(.trip(trip.id, item: ref))
     }
 }
 
-/// All Time and every year with something in it. The choice is shared by Footprints and its pages.
+/// The item chosen on a page. Tapping it opens the item.
+private struct FootprintsItemCard: View {
+    let title: String
+    let subtitle: String
+    let color: Color
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: 12) {
+                Capsule().fill(color).frame(width: 6)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.atlas(.body)).foregroundStyle(Palette.text)
+                    Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.textTertiary)
+            }
+            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 11)
+            .fixedSize(horizontal: false, vertical: true)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .cardBackground()
+    }
+}
+
+/// All Time and every year with something in it. The choice is shared by Footprints and its sheets.
 struct FootprintsYears: View {
     @Binding var year: Int?
     let trips: [Trip]
+    /// Text color on a colored background.
+    var ink: Color?
     @Environment(AppState.self) private var app
 
     var body: some View {
         let years = FootprintsCalculator.compute(trips: trips, today: app.today).availableYears
         if !years.isEmpty {
             PanelChipRow(spacing: 20) {
-                PanelChip(title: "All Time", isSelected: year == nil) { select(nil) }
+                PanelChip(title: "All Time", isSelected: year == nil, ink: ink) { select(nil) }
                 ForEach(years, id: \.self) { y in
-                    PanelChip(title: String(y), isSelected: year == y) { select(y) }
+                    PanelChip(title: String(y), isSelected: year == y, ink: ink) { select(y) }
                 }
             }
             .sensoryFeedback(.selection, trigger: year)
@@ -139,6 +278,13 @@ extension FootprintsStats {
         case .food: return MapContent(markers: meals.compactMap { marker($0.place, .dining($0.id), $0.place?.diningCategory.symbol ?? "fork.knife", Palette.dining) })
         case .places: return MapContent(markers: visits.compactMap { marker($0.place, .visit($0.id), $0.place?.attractionCategory.symbol ?? "mappin", Palette.place) })
         }
+    }
+
+    /// The place whose key was tapped, on the rack or on the map; at first, the latest stay.
+    func chosenStay(_ selection: MapTarget?) -> StayPlace? {
+        let places = stayedPlaces
+        if case .item(.stay(let id)) = selection, let match = places.first(where: { $0.stays[0].id == id }) { return match }
+        return places.max { $0.stays[0].checkInDayKey < $1.stays[0].checkInDayKey }
     }
 
     struct MapItem {
@@ -175,7 +321,7 @@ extension FootprintsStats {
 private struct JourneysPage: View {
     let stats: FootprintsStats
     let onOpen: (Journey) -> Void
-    @State private var mode: TravelMode?
+    @Environment(FootprintsPage.self) private var page
 
     var body: some View {
         let laps = stats.timesAroundEarth.formatted(.number.precision(.fractionLength(1)))
@@ -188,27 +334,27 @@ private struct JourneysPage: View {
         .accessibilityLabel("\(laps) times around the Earth" + (stats.timeOnTheWay.map { ", " + $0 } ?? ""))
 
         let modes = TravelMode.allCases.filter { (stats.journeysByMode[$0] ?? 0) > 0 }
+        let mode = page.mode
         let shown = mode.map { m in stats.journeys.filter { $0.mode == m } } ?? stats.journeys
         DetailSection(title: "Past Journeys") {
             VStack(alignment: .leading, spacing: 10) {
                 if modes.count > 1 {
                     PanelChipRow(spacing: 20) {
-                        PanelChip(title: "All", isSelected: mode == nil) { mode = nil }
+                        PanelChip(title: "All", isSelected: mode == nil) { page.mode = nil }
                         ForEach(modes) { m in
-                            PanelChip(title: "\(m.pluralTitle) \(stats.journeysByMode[m] ?? 0)", isSelected: mode == m) { mode = m }
+                            PanelChip(title: "\(m.pluralTitle) \(stats.journeysByMode[m] ?? 0)", isSelected: mode == m) { page.mode = m }
                         }
                     }
                     .padding(.horizontal, Metrics.cardPadding)
                     .sensoryFeedback(.selection, trigger: mode)
                 }
-                ShortList(items: shown) { items in
+                ShortList(name: "journeys \(mode?.rawValue ?? "")", items: shown) { items in
                     PanelRows(items: items, dividerInset: 62, onSelect: onOpen) { PastJourneyRow(journey: $0) }
                 }
-                .id(mode)
             }
         }
         .onChange(of: modes) { _, modes in
-            if let mode, !modes.contains(mode) { self.mode = nil }
+            if let mode, !modes.contains(mode) { page.mode = nil }
         }
 
         if modes.count > 1 {
@@ -245,7 +391,7 @@ private struct JourneysPage: View {
     private func ranking(_ title: String, _ items: [RankedItem], _ unit: String) -> some View {
         if !items.isEmpty {
             DetailSection(title: title) {
-                ShortList(items: items) { RankedList(items: $0, limit: .max, unit: { Format.count($0, unit) }) }
+                ShortList(name: title, items: items) { RankedList(items: $0, limit: .max, unit: { Format.count($0, unit) }) }
             }
         }
     }
@@ -394,17 +540,15 @@ private enum GlobeLand {
 
 private struct StaysPage: View {
     let stats: FootprintsStats
-    @Binding var selection: MapTarget?
     let onChoose: (Place) -> Void
-    let onOpen: (Stay) -> Void
+    @Environment(FootprintsPage.self) private var page
 
     var body: some View {
         if stats.stayCount > 0 {
-            KeyRack(places: stats.stayedPlaces, chosen: chosen) { place in
-                withAnimation(.snappy) { selection = .item(.stay(place.stays[0].id)) }
+            KeyRack(places: stats.stayedPlaces, chosen: stats.chosenStay(page.selection)) { place in
+                withAnimation(.snappy) { page.selection = .item(.stay(place.stays[0].id)) }
                 onChoose(place.place)
-            } onOpen: { onOpen($0.stays[0]) }
-            .id(stats.year)
+            }
             DetailSection(title: "By Brand") { StayGroupList(groups: stats.stayGroups) }
         }
         if stats.plannedStays > 0 {
@@ -415,13 +559,6 @@ private struct StaysPage: View {
             EmptyStatNote(text: "No stays here yet.")
         }
     }
-
-    /// The key that was tapped, here or on the map; at first, the latest stay.
-    private var chosen: StayPlace? {
-        let places = stats.stayedPlaces
-        if case .item(.stay(let id)) = selection, let match = places.first(where: { $0.stays[0].id == id }) { return match }
-        return places.max { $0.stays[0].checkInDayKey < $1.stays[0].checkInDayKey }
-    }
 }
 
 /// The board behind a hotel's front desk, with a key for each place. The tag shows the nights.
@@ -429,55 +566,28 @@ private struct KeyRack: View {
     let places: [StayPlace]
     let chosen: StayPlace?
     let onChoose: (StayPlace) -> Void
-    let onOpen: (StayPlace) -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var showsAll = false
+    @Environment(FootprintsPage.self) private var page
     private let limit = 15
 
     var body: some View {
-        VStack(spacing: 10) {
-            VStack(spacing: 8) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 96 : 58), spacing: 4, alignment: .top)], spacing: 14) {
-                    ForEach(showsAll ? places : Array(places.prefix(limit))) { place in
-                        RoomKey(place: place, isChosen: place.id == chosen?.id) { onChoose(place) }
-                    }
-                }
-                if places.count > limit {
-                    Button(showsAll ? "Show Fewer" : "Show All \(places.count) Keys") { withAnimation(.snappy) { showsAll.toggle() } }
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.onNight)
-                        .buttonStyle(.plain).padding(.vertical, 6)
+        let showsAll = page.expanded.contains("keys")
+        VStack(spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 96 : 58), spacing: 4, alignment: .top)], spacing: 14) {
+                ForEach(showsAll ? places : Array(places.prefix(limit))) { place in
+                    RoomKey(place: place, isChosen: place.id == chosen?.id) { onChoose(place) }
                 }
             }
-            .padding(.horizontal, 8).padding(.vertical, 14)
-            .background(Palette.wood, in: .rect(cornerRadius: Metrics.corner, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.corner - 4, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1).padding(4))
-
-            if let chosen {
-                Button { onOpen(chosen) } label: {
-                    HStack(spacing: 12) {
-                        Capsule().fill(StayGroupInk.color(chosen.group)).frame(width: 6)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(chosen.place.name).font(.atlas(.body)).foregroundStyle(Palette.text).multilineTextAlignment(.leading)
-                            Text(facts(chosen)).font(.caption).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.leading)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.textTertiary)
-                    }
-                    .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 11)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .cardBackground()
-                .accessibilityHint("Opens the latest stay here")
+            if places.count > limit {
+                Button(showsAll ? "Show Fewer" : "Show All \(places.count) Keys") { withAnimation(.snappy) { page.toggle("keys") } }
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.onNight)
+                    .buttonStyle(.plain).padding(.vertical, 6)
             }
         }
-    }
-
-    private func facts(_ p: StayPlace) -> String {
-        [p.group == StayGroup.other ? p.stays[0].category.title : p.group, p.place.city, Format.count(p.nights, "night"),
-         p.stays.count > 1 ? Format.count(p.stays.count, "stay") : p.stays[0].checkInDay.mediumText].filter { !$0.isEmpty }.joined(separator: " · ")
+        .padding(.horizontal, 8).padding(.vertical, 14)
+        .background(Palette.wood, in: .rect(cornerRadius: Metrics.corner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.corner - 4, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1).padding(4))
     }
 }
 
@@ -563,11 +673,11 @@ private struct FoodPage: View {
         FoodReceipt(stats: stats).frame(maxWidth: .infinity)
         if !stats.favoriteRestaurants.isEmpty {
             DetailSection(title: "Favorite Restaurants") {
-                ShortList(items: stats.favoriteRestaurants) { FavoriteRows(items: $0) }
+                ShortList(name: "favorites", items: stats.favoriteRestaurants) { FavoriteRows(items: $0) }
             }
         }
         DetailSection(title: "Every Meal") {
-            ShortList(items: stats.meals) { meals in
+            ShortList(name: "meals", items: stats.meals) { meals in
                 PanelRows(items: meals, dividerInset: 62, onSelect: onOpen) { meal in
                     HStack(spacing: 12) {
                         CategoryIcon(symbol: meal.place?.diningCategory.symbol ?? "fork.knife", color: Palette.dining)
@@ -681,7 +791,7 @@ private struct PlacesPage: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ShortList(items: stamps, limit: 12, unit: "Stamps") { stamps in
+        ShortList(name: "stamps", items: stamps, limit: 12, unit: "Stamps") { stamps in
             LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 150 : 100), spacing: 10)], spacing: 10) {
                 ForEach(stamps) { stamp in
                     Button { onOpen(stamp.latest) } label: { StampView(stamp: stamp) }
@@ -793,18 +903,21 @@ private struct CountriesPage: View {
 // MARK: - Shared
 
 /// The first few items, with a button that shows the rest.
-struct ShortList<Item: Identifiable, Content: View>: View {
+private struct ShortList<Item: Identifiable, Content: View>: View {
+    /// Remembers, by this name, whether everything is shown.
+    let name: String
     let items: [Item]
     var limit = 5
     var unit = ""
     @ViewBuilder let content: ([Item]) -> Content
-    @State private var showsAll = false
+    @Environment(FootprintsPage.self) private var page
 
     var body: some View {
+        let showsAll = page.expanded.contains(name)
         VStack(spacing: 8) {
             content(showsAll ? items : Array(items.prefix(limit)))
             if items.count > limit {
-                Button { withAnimation(.snappy) { showsAll.toggle() } } label: {
+                Button { withAnimation(.snappy) { page.toggle(name) } } label: {
                     Text(showsAll ? "Show Fewer" : "Show All \(items.count)\(unit.isEmpty ? "" : " " + unit)")
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.footprints)
                         .frame(maxWidth: .infinity).padding(.vertical, 8)

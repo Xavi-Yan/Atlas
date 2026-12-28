@@ -5,6 +5,16 @@ nonisolated enum FootprintsTopic: String, CaseIterable, Hashable {
     case journeys, stays, food, places, countries
 
     var title: String { rawValue.capitalized }
+    /// The color of the card, and of the top of its sheet.
+    @MainActor var color: Color {
+        switch self {
+        case .journeys: Palette.brick
+        case .stays: Palette.night
+        case .food: Palette.plum
+        case .places: Palette.teal
+        case .countries: Palette.forest
+        }
+    }
 }
 
 // MARK: - Front page
@@ -27,21 +37,19 @@ struct FootprintsCards: View {
     }
 
     private var journeys: some View {
-        FootprintCard(title: "Journeys", value: Format.distance(km: stats.totalDistanceKm),
+        FootprintCard(topic: .journeys, value: Format.distance(km: stats.totalDistanceKm),
                       lines: [Format.count(stats.journeyCount, "journey"), stats.timeOnTheWay],
-                      action: "All Journeys", fill: Palette.brick, ink: Palette.onNight,
-                      graphText: DistanceBars.spoken(stats.distanceBars), onOpen: { onOpen(.journeys) }) {
+                      graphText: DistanceBars.spoken(stats.distanceBars), onOpen: onOpen) {
             DistanceBars(bars: stats.distanceBars, ink: Palette.onNight)
         }
     }
 
     private var stays: some View {
         let windows = HotelWindows(groups: stats.stayGroups)
-        return FootprintCard(title: "Stays", value: Format.count(stats.totalNights, "night"),
+        return FootprintCard(topic: .stays, value: Format.count(stats.totalNights, "night"),
                              lines: [windows.nightsPerWindow > 1 ? "One window for every \(windows.nightsPerWindow)" : "One window for each"],
-                             action: "All Stays", fill: Palette.night, ink: Palette.onNight,
                              graphText: stats.stayGroups.map { "\($0.name), \(Format.count($0.nights, "night"))" }.joined(separator: ". "),
-                             onOpen: { onOpen(.stays) }) {
+                             onOpen: onOpen) {
             HotelFacade(windows: windows)
         } legend: {
             VStack(alignment: .leading, spacing: 4) {
@@ -56,19 +64,19 @@ struct FootprintsCards: View {
     }
 
     private var food: some View {
-        FootprintCard(title: "Food", value: Format.count(stats.diningCount, "meal"),
+        FootprintCard(topic: .food, value: Format.count(stats.diningCount, "meal"),
                       lines: [Format.count(stats.cuisines.count, "kind") + " of food"],
-                      action: "All Food", fill: Palette.plum, ink: Palette.onNight, graphText: stats.cuisines.prefix(4).map { "\($0.title), \($0.count)" }.joined(separator: ". "),
-                      onOpen: { onOpen(.food) }) {
+                      graphText: stats.cuisines.prefix(4).map { "\($0.title), \($0.count)" }.joined(separator: ". "),
+                      onOpen: onOpen) {
             PlateStacks(cuisines: Array(stats.cuisines.prefix(typeSize >= .xxLarge ? 3 : 4)))
         }
     }
 
     private var countries: some View {
-        FootprintCard(title: "Countries", value: Format.count(stats.countryCount, "country", "countries"),
+        FootprintCard(topic: .countries, value: Format.count(stats.countryCount, "country", "countries"),
                       lines: [Format.count(stats.cityCount, "city", "cities")],
-                      action: "All Countries", fill: Palette.forest, ink: Palette.onNight, stacksGraph: true,
-                      graphText: stats.countries.prefix(4).map(\.title).joined(separator: ", "), onOpen: { onOpen(.countries) }) {
+                      stacksGraph: true,
+                      graphText: stats.countries.prefix(4).map(\.title).joined(separator: ", "), onOpen: onOpen) {
             HStack(alignment: .top, spacing: 8) {
                 ForEach(stats.countries.prefix(4)) { country in
                     VStack(spacing: 6) {
@@ -83,9 +91,9 @@ struct FootprintsCards: View {
     }
 
     private var places: some View {
-        FootprintCard(title: "Places", value: "\(stats.uniquePlaces) seen", lines: [Format.count(stats.placeCities, "city", "cities")], action: "All Places",
+        FootprintCard(topic: .places, value: "\(stats.uniquePlaces) seen", lines: [Format.count(stats.placeCities, "city", "cities")],
                       graphText: stats.placeCategories.prefix(3).map { "\($0.title), \($0.count)" }.joined(separator: ". "),
-                      onOpen: { onOpen(.places) }) {
+                      onOpen: onOpen) {
             HStack(spacing: 7) {
                 ForEach(stats.placeCategories.prefix(4)) { item in
                     let category = AttractionCategory(rawValue: item.id) ?? .other
@@ -95,7 +103,7 @@ struct FootprintsCards: View {
                             .background(category.stampColor, in: .rect(cornerRadius: 4))
                             .padding(3)
                             .background { StampEdge(tooth: 3).fill(Palette.stampPaper).shadow(color: .black.opacity(0.22), radius: 1, y: 0.5) }
-                        Text("\(item.count)").font(.system(size: 10.5).monospacedDigit()).foregroundStyle(Palette.textSecondary)
+                        Text("\(item.count)").font(.system(size: 10.5).monospacedDigit()).foregroundStyle(Palette.onNight.opacity(0.86))
                     }
                 }
             }
@@ -106,31 +114,28 @@ struct FootprintsCards: View {
 
 /// The whole card is one button, so there is nothing small to aim at.
 struct FootprintCard<Graph: View, Legend: View>: View {
-    let title: String
+    let topic: FootprintsTopic
     let value: String
     var lines: [String?] = []
-    let action: String
-    var fill: Color = Palette.card
-    var ink: Color = Palette.text
     /// Puts the graph under the number instead of beside it.
     var stacksGraph = false
     /// What the graph shows, for VoiceOver.
     let graphText: String
-    let onOpen: () -> Void
+    let onOpen: (FootprintsTopic) -> Void
     @ViewBuilder var graph: Graph
     @ViewBuilder var legend: Legend
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let lines = lines.compactMap { $0 }
-        Button(action: onOpen) {
+        let lines = lines.compactMap { $0 }, ink = Palette.onNight
+        Button { onOpen(topic) } label: {
             VStack(alignment: .leading, spacing: 12) {
                 let layout = stacksGraph || typeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 12))
                 layout {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(title).font(.footnote.weight(.medium)).foregroundStyle(ink.opacity(0.86))
+                        Text(topic.title).font(.footnote.weight(.medium)).foregroundStyle(ink.opacity(0.86))
                         Text(value)
                             .font(.atlas(stacksGraph ? .title2 : .title, .bold).monospacedDigit())
                             .contentTransition(.numericText())
@@ -143,28 +148,27 @@ struct FootprintCard<Graph: View, Legend: View>: View {
                 }
                 Rectangle().fill(ink.opacity(0.22)).frame(height: 0.75)
                 HStack {
-                    Text(action).font(.atlas(.subheadline)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text("All \(topic.title)").font(.atlas(.subheadline)).lineLimit(1).minimumScaleFactor(0.8)
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                 }
             }
             .foregroundStyle(ink)
             .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
-            .background(fill, in: .rect(cornerRadius: Metrics.corner, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.corner, style: .continuous).strokeBorder(Palette.rule.opacity(fill == Palette.card ? 1 : 0), lineWidth: 0.75))
+            .background(topic.color, in: .rect(cornerRadius: Metrics.corner, style: .continuous))
             .contentShape(.rect)
         }
         .buttonStyle(FootprintCardStyle())
         .fixedSize(horizontal: false, vertical: true)
-        .accessibilityLabel(([title, value] + lines + [graphText]).filter { !$0.isEmpty }.joined(separator: ". "))
+        .accessibilityLabel(([topic.title, value] + lines + [graphText]).filter { !$0.isEmpty }.joined(separator: ". "))
         .accessibilityHint("Opens the details")
     }
 }
 
 extension FootprintCard where Legend == EmptyView {
-    init(title: String, value: String, lines: [String?] = [], action: String, fill: Color = Palette.card, ink: Color = Palette.text,
-         stacksGraph: Bool = false, graphText: String, onOpen: @escaping () -> Void, @ViewBuilder graph: () -> Graph) {
-        self.init(title: title, value: value, lines: lines, action: action, fill: fill, ink: ink, stacksGraph: stacksGraph,
+    init(topic: FootprintsTopic, value: String, lines: [String?] = [], stacksGraph: Bool = false, graphText: String,
+         onOpen: @escaping (FootprintsTopic) -> Void, @ViewBuilder graph: () -> Graph) {
+        self.init(topic: topic, value: value, lines: lines, stacksGraph: stacksGraph,
                   graphText: graphText, onOpen: onOpen, graph: graph) { EmptyView() }
     }
 }
