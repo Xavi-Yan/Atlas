@@ -58,8 +58,6 @@ struct FootprintsTopicPage: View {
             if stats.visitCount == 0 { nothing("places") } else { PlacesPage(stats: stats) { open($0.trip, .visit($0.id)) } }
         case .countries:
             if stats.countryCount == 0 { nothing("countries") } else { CountriesPage(stats: stats, onChoose: focusCountry) }
-        case .trips:
-            TripsByYearSection(trips: stats.completedTrips) { app.footprintsPath.open(.trip($0.id)) }
         }
     }
 
@@ -74,7 +72,6 @@ struct FootprintsTopicPage: View {
         case .food: "\(Format.count(stats.diningCount, "meal")) · \(Format.count(stats.diningCities, "city", "cities"))"
         case .places: "\(Format.count(stats.uniquePlaces, "place")) · \(Format.count(stats.placeCities, "city", "cities"))"
         case .countries: "\(Format.count(stats.countryCount, "country", "countries")) · \(Format.count(stats.cityCount, "city", "cities"))"
-        case .trips: "\(Format.count(stats.completedTrips.count, "completed trip"))"
         }
     }
 
@@ -136,7 +133,7 @@ extension FootprintsStats {
                              symbol: symbol, color: color, title: place.name, subtitle: place.locality, cityKey: place.cityKey, cityName: place.city)
         }
         switch topic {
-        case .journeys, .trips: return mapContent
+        case .journeys: return mapContent
         case .countries: return MapContent()
         case .stays: return MapContent(markers: stayedPlaces.compactMap { marker($0.place, .stay($0.stays[0].id), $0.stays[0].category.symbol, Palette.stay) })
         case .food: return MapContent(markers: meals.compactMap { marker($0.place, .dining($0.id), $0.place?.diningCategory.symbol ?? "fork.knife", Palette.dining) })

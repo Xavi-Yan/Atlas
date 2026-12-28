@@ -14,6 +14,18 @@ enum MemoryAttachment: Hashable, CustomStringConvertible {
     }
 }
 
+extension MemoryAttachment {
+    var record: ItineraryRef? {
+        switch self {
+        case .trip: nil
+        case .journey(let id): .journey(id)
+        case .stay(let id): .stay(id)
+        case .visit(let id): .visit(id)
+        case .dining(let id): .dining(id)
+        }
+    }
+}
+
 /// Shows the detail page for one itinerary record inside the trip sheet.
 struct RecordDetailHost: View {
     let ref: ItineraryRef
@@ -136,7 +148,7 @@ struct MemoriesSection: View {
                 } else {
                     ScrollView(.horizontal) {
                         HStack(spacing: 10) {
-                            ForEach(memories.sorted { $0.createdAt < $1.createdAt }) { memory in
+                            ForEach(MemoryLibrary.ordered(memories)) { memory in
                                 Button { context.onOpen(memory) } label: {
                                     MemoryCard(memory: memory, showsPhotos: context.showsPhotos)
                                 }

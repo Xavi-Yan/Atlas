@@ -172,8 +172,10 @@ enum SampleDataSeeder {
                           destinations: ["city-sanfrancisco", "city-bigsur", "city-losangeles"])
         b.journey(trip, .flight, "apt-IAH", "apt-SFO", day: d(0), dep: (9, 0), arr: (0, 11, 5), op: "United", number: "UA 1170", status: .completed)
         b.stay(trip, "stay-hotel-zephyr", in: d(0), out: d(2), status: .completed)
-        b.visit(trip, "poi-golden-gate", day: d(0), time: (16, 0), status: .visited)
-        b.dine(trip, "dine-swan-oyster", day: d(0), time: (19, 0), status: .visited, rating: 5, dishes: ["Sicilian sashimi", "Crab back"], favorite: true)
+        let bridge = b.visit(trip, "poi-golden-gate", day: d(0), time: (16, 0), status: .visited)
+        b.memory(trip, visit: bridge, "There it is", "Every photo of it is the same photo. We took forty.", day: d(0), art: ["golden-gate"])
+        let oysters = b.dine(trip, "dine-swan-oyster", day: d(0), time: (19, 0), status: .visited, rating: 5, dishes: ["Sicilian sashimi", "Crab back"], favorite: true)
+        b.memory(trip, dining: oysters, "Eighteen stools", "An hour in line, eighteen stools, and the man behind the counter remembered everyone's order but nobody's name.", day: d(0), art: [])
         b.visit(trip, "poi-alcatraz", day: d(1), time: (10, 0), status: .visited)
         b.dine(trip, "dine-tartine", day: d(1), time: (8, 30), status: .visited, rating: 5, dishes: ["Morning bun", "Country loaf"])
 
@@ -188,9 +190,10 @@ enum SampleDataSeeder {
         b.journey(trip, .drive, "city-monterey", "city-bigsur", day: d(3), op: "", number: "Highway 1 South", status: .completed,
                   extra: [(36.5552, -121.9233), (36.3715, -121.9017)])
         let bixby = b.visit(trip, "poi-bixby-bridge", day: d(3), time: (12, 0), status: .visited)
-        b.memory(trip, visit: bixby, "Bixby in the fog", "The bridge appeared out of the marine layer for exactly ninety seconds. Long enough.", day: d(3), art: ["coast-bridge"], favorite: true)
+        b.memory(trip, visit: bixby, "Bixby in the fog", "The bridge appeared out of the marine layer for exactly ninety seconds. Long enough.", day: d(3), art: ["coast-bridge", "coast-road"], favorite: true)
         b.stay(trip, "stay-big-sur-cabins", in: d(3), out: d(4), status: .completed)
-        b.visit(trip, "poi-pfeiffer-beach", day: d(3), time: (16, 30), status: .visited)
+        let beach = b.visit(trip, "poi-pfeiffer-beach", day: d(3), time: (16, 30), status: .visited)
+        b.memory(trip, visit: beach, "Light through the rock", "The wind stole a hat. The rock gave us this.", day: d(3), art: ["surf-rocks"])
         let nepenthe = b.dine(trip, "dine-nepenthe", day: d(3), time: (19, 0), status: .visited, party: 2, price: 3, rating: 5,
                               dishes: ["Ambrosia burger", "Basket of fries"], favorite: true)
         b.memory(trip, dining: nepenthe, "Sunset at Nepenthe", "Eight hundred feet above the Pacific with a burger. The sun went down in about four colors.", day: d(3), art: ["cliff-sunset"])
@@ -213,7 +216,8 @@ enum SampleDataSeeder {
         b.journey(trip, .drive, "city-santabarbara", "city-losangeles", day: d(6), op: "", number: "Highway 1 South", status: .completed,
                   extra: [(34.2746, -119.2290), (34.1975, -119.1771), (34.0259, -118.7798), (34.0195, -118.4912)])
         b.stay(trip, "stay-silver-lake-loft", category: .airbnb, in: d(6), out: d(7), status: .completed)
-        b.visit(trip, "poi-santa-monica-pier", day: d(6), time: (13, 0), status: .visited)
+        let pier = b.visit(trip, "poi-santa-monica-pier", day: d(6), time: (13, 0), status: .visited)
+        b.memory(trip, visit: pier, "End of the road", "Four hundred miles of coast, and it finishes at a Ferris wheel.", day: d(6), art: ["pier-wheel"])
         b.visit(trip, "poi-griffith", day: d(6), time: (18, 30), status: .visited)
         b.visit(trip, "poi-getty-center", day: d(7), time: (10, 0), status: .skipped)
         b.dine(trip, "dine-grand-central-market", day: d(7), time: (12, 0), status: .visited, rating: 4)
@@ -236,7 +240,8 @@ enum SampleDataSeeder {
                              dishes: ["Black daal", "Bacon naan roll"], notes: "Go early; the queue doubles after eight.", favorite: true)
         b.memory(trip, dining: dishoom, "Dinner under the lamps", "The whole room glowed amber. One pot of black daal, two spoons, and a conversation that outlasted the kitchen.", day: d(1), art: ["lantern-alley"], favorite: true)
         b.dine(trip, "dine-st-john", day: d(2), time: (19, 30), status: .visited, party: 4, price: 3, rating: 4, dishes: ["Roast bone marrow"])
-        b.visit(trip, "poi-tate-modern", day: d(3), time: (17, 0), status: .visited)
+        let tate = b.visit(trip, "poi-tate-modern", day: d(3), time: (17, 0), status: .visited)
+        b.memory(trip, visit: tate, "Walking back along the river", "The meetings are already a blur. This isn't.", day: d(3), art: ["thames-dusk"])
         b.dine(trip, "dine-monmouth-borough", day: d(3), time: (8, 30), status: .visited, rating: 4)
         b.visit(trip, "poi-borough-market", day: d(3), time: (12, 0), status: .visited)
         let eurostar = b.journey(trip, .train, "stn-st-pancras", "stn-gare-du-nord", day: d(4), dep: (9, 31), arr: (0, 12, 47),
@@ -245,8 +250,10 @@ enum SampleDataSeeder {
         b.stay(trip, "stay-pavillon-reine", in: d(4), out: d(6), status: .completed)
         b.visit(trip, "poi-orsay", day: d(4), time: (15, 0), status: .visited)
         b.dine(trip, "dine-comptoir-relais", day: d(4), time: (20, 0), status: .visited, rating: 4)
-        b.dine(trip, "dine-du-pain", day: d(5), time: (8, 0), status: .visited, rating: 5, dishes: ["Escargot pistache-chocolat"])
-        b.visit(trip, "poi-louvre", day: d(5), time: (10, 0), status: .visited)
+        let bakery = b.dine(trip, "dine-du-pain", day: d(5), time: (8, 0), status: .visited, rating: 5, dishes: ["Escargot pistache-chocolat"])
+        b.memory(trip, dining: bakery, "Breakfast, twice", "Went back for a second one before finishing the first.", day: d(5), art: ["pastry"], favorite: true)
+        let louvre = b.visit(trip, "poi-louvre", day: d(5), time: (10, 0), status: .visited)
+        b.memory(trip, visit: louvre, "Before the crowds", "", day: d(5), art: ["glass-pyramid"])
         b.journey(trip, .flight, "apt-CDG", "apt-IAH", day: d(6), dep: (10, 25), arr: (0, 14, 5), op: "Air France", number: "AF 640", status: .completed)
     }
 
@@ -259,16 +266,20 @@ enum SampleDataSeeder {
         b.journey(trip, .flight, "apt-IAH", "apt-FRA", day: d(0), dep: (16, 0), arr: (1, 8, 40), op: "Lufthansa", number: "LH 441", status: .completed)
         b.journey(trip, .flight, "apt-FRA", "apt-ATH", day: d(1), dep: (10, 30), arr: (0, 14, 10), op: "Lufthansa", number: "LH 1284", status: .completed)
         b.stay(trip, "stay-grande-bretagne", in: d(1), out: d(3), status: .completed)
-        b.visit(trip, "poi-acropolis", day: d(2), time: (8, 0), status: .visited)
+        let acropolis = b.visit(trip, "poi-acropolis", day: d(2), time: (8, 0), status: .visited)
+        b.memory(trip, visit: acropolis, "Eight in the morning", "Got there with the first bus. For ten minutes it was us, the columns and a very calm cat.", day: d(2), art: ["temple"])
         b.visit(trip, "poi-acropolis-museum", day: d(2), time: (11, 0), status: .visited)
         b.dine(trip, "dine-karamanlidika", day: d(2), time: (20, 30), status: .visited, rating: 5, dishes: ["Pastourma", "Meze platter"], favorite: true)
-        b.journey(trip, .ferry, "port-piraeus", "port-athinios", day: d(3), dep: (7, 0), arr: (0, 12, 15), op: "Blue Star Ferries", number: "", status: .completed,
-                  extra: [(37.80, 23.80), (37.45, 24.30), (37.05, 24.85), (36.70, 25.20)]).vessel = "Blue Star Delos"
+        let ferry = b.journey(trip, .ferry, "port-piraeus", "port-athinios", day: d(3), dep: (7, 0), arr: (0, 12, 15), op: "Blue Star Ferries", number: "", status: .completed,
+                  extra: [(37.80, 23.80), (37.45, 24.30), (37.05, 24.85), (36.70, 25.20)])
+        ferry.vessel = "Blue Star Delos"
+        b.memory(trip, journey: ferry, "Five hours of blue", "Nobody on deck looked at a phone.", day: d(3), art: ["ferry-wake"])
         b.stay(trip, "stay-canaves-oia", in: d(3), out: d(6), status: .completed)
         let oia = b.visit(trip, "poi-oia-castle", day: d(3), time: (19, 45), status: .visited)
         b.memory(trip, visit: oia, "Oia, golden hour", "Hundreds of strangers went silent at the same moment, then applauded the sun.", day: d(3), art: ["aegean-blue"], favorite: true)
         b.visit(trip, "poi-akrotiri", day: d(4), time: (10, 0), status: .visited)
-        b.dine(trip, "dine-ammoudi", day: d(4), time: (20, 0), status: .visited, rating: 5, dishes: ["Grilled octopus", "Fava"], favorite: true)
+        let ammoudi = b.dine(trip, "dine-ammoudi", day: d(4), time: (20, 0), status: .visited, rating: 5, dishes: ["Grilled octopus", "Fava"], favorite: true)
+        b.memory(trip, dining: ammoudi, "Two hundred and fourteen steps", "Down to dinner was easy. Nobody mentioned the way back up.", day: d(4), art: [])
         b.dine(trip, "dine-metaxi-mas", day: d(5), time: (20, 0), status: .visited, rating: 4)
         b.journey(trip, .ferry, "port-athinios", "port-naxos-port", day: d(6), dep: (9, 0), arr: (0, 11, 0), op: "SeaJets", number: "", status: .completed,
                   extra: [(36.55, 25.47), (36.85, 25.40)])

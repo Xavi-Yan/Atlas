@@ -90,6 +90,7 @@ private struct FootprintsHomeView: View {
             } else {
                 PanelScroll(bottomInset: bottomInset) {
                     FootprintsCards(stats: stats) { app.footprintsPath.open(.topic($0)) }
+                    TripsByYearSection(trips: stats.completedTrips) { app.footprintsPath.open(.trip($0.id)) }
                 }
             }
         }
@@ -234,7 +235,7 @@ struct TripsByYearSection: View {
     let onSelect: (Trip) -> Void
 
     var body: some View {
-        DetailSection(title: "Trip History") {
+        DetailSection(title: "Past Trips") {
             if trips.isEmpty {
                 EmptyStatNote(text: "Completed trips will be collected here.")
             } else {

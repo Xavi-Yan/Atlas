@@ -488,7 +488,7 @@ private struct MapLayer: View, Animatable {
             let p = nearestScreen(m.point)
             guard bounds.contains(p) else { continue }
             switch m.kind {
-            case .poi:
+            case .poi, .photo:
                 if m.badge != nil || (selection != nil && m.target == selection) {
                     result.append(DisplayMarker(id: m.id, position: p, kind: .single(m)))
                 } else {
@@ -614,12 +614,27 @@ private struct MapLayer: View, Animatable {
                     .onTapGesture { onSelect(m.target) }
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel("\(m.title), \(m.subtitle)")
+            case .photo:
+                PhotoMarkerView(items: [m])
+                    .onTapGesture { onSelect(m.target) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel("Memory: \(m.title)")
             case .friend:
                 FriendMarkerView(marker: m, badge: friendBadge(for: m), isSelected: m.target == selection && selection != nil)
                     .onTapGesture { onSelect(m.target) }
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel(m.title)
             }
+        case .cluster(let items) where items[0].kind == .photo, .city(_, let items) where items[0].kind == .photo:
+            PhotoMarkerView(items: items)
+                .onTapGesture {
+                    // Memories of one place can't be told apart by zooming in, so they open instead.
+                    if Set(items.map { [$0.point.x, $0.point.y] }).count == 1 { onSelect(items[0].target) } else { onFocus(items.map(\.point)) }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel("\(items.count) memories\(items[0].cityName.isEmpty ? "" : " near " + items[0].cityName)")
         case .cluster(let items):
             ClusterMarkerView(items: items)
                 .onTapGesture { onFocus(items.map(\.point)) }
@@ -727,6 +742,36 @@ private struct PlaceMarkerView: View {
         .opacity(marker.isMuted ? 0.45 : 1)
         .contentShape(.rect.inset(by: -8))
         .animation(.snappy(duration: 0.25), value: isSelected)
+    }
+}
+
+/// A small print lying on the map, on a pile when there are several.
+private struct PhotoMarkerView: View {
+    let items: [MapMarker]
+
+    var body: some View {
+        let shown = items.first { !($0.memory?.media.isEmpty ?? true) } ?? items[0]
+        ZStack {
+            if items.count > 1 { paper.rotationEffect(.degrees(9)) }
+            paper.overlay {
+                MemoryPrint(memory: shown.memory, quoteSize: 15).padding(3)
+            }
+            .rotationEffect(.degrees(items.count > 1 ? -3 : 0))
+        }
+        .overlay(alignment: .topTrailing) {
+            if items.count > 1 {
+                Text("\(items.count)").font(.system(size: 11, weight: .bold).monospacedDigit()).foregroundStyle(Palette.onColor)
+                    .padding(.horizontal, 5).frame(minWidth: 19, minHeight: 19)
+                    .background(Palette.accent, in: .capsule)
+                    .offset(x: 8, y: -7)
+            }
+        }
+        .contentShape(.rect.inset(by: -4))
+    }
+
+    private var paper: some View {
+        RoundedRectangle(cornerRadius: 3).fill(Palette.stampPaper).frame(width: 46, height: 46)
+            .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
     }
 }
 

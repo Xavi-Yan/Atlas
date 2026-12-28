@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The pages behind the cards on Footprints.
 nonisolated enum FootprintsTopic: String, CaseIterable, Hashable {
-    case journeys, stays, food, places, countries, trips
+    case journeys, stays, food, places, countries
 
     var title: String { rawValue.capitalized }
 }
@@ -22,11 +22,7 @@ struct FootprintsCards: View {
             if stats.stayCount > 0 { stays }
             if stats.diningCount > 0 { food }
             if stats.countryCount > 0 { countries }
-            let pair = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-            pair {
-                if stats.visitCount > 0 { places }
-                if !stats.completedTrips.isEmpty { trips }
-            }
+            if stats.visitCount > 0 { places }
         }
     }
 
@@ -87,33 +83,23 @@ struct FootprintsCards: View {
     }
 
     private var places: some View {
-        FootprintCard(title: "Places", value: "\(stats.uniquePlaces) seen", action: "All Places", stacksGraph: true,
+        FootprintCard(title: "Places", value: "\(stats.uniquePlaces) seen", lines: [Format.count(stats.placeCities, "city", "cities")], action: "All Places",
                       graphText: stats.placeCategories.prefix(3).map { "\($0.title), \($0.count)" }.joined(separator: ". "),
                       onOpen: { onOpen(.places) }) {
-            HStack(spacing: 6) {
-                ForEach(stats.placeCategories.prefix(3)) { item in
+            HStack(spacing: 7) {
+                ForEach(stats.placeCategories.prefix(4)) { item in
                     let category = AttractionCategory(rawValue: item.id) ?? .other
-                    Image(systemName: category.symbol).font(.system(size: 13)).foregroundStyle(Palette.onColor)
-                        .frame(width: 32, height: 38)
-                        .background(category.stampColor)
-                        .padding(3)
-                        .background { StampEdge(tooth: 3).fill(Palette.stampPaper).shadow(color: .black.opacity(0.22), radius: 1, y: 0.5) }
+                    VStack(spacing: 4) {
+                        Image(systemName: category.symbol).font(.system(size: 15)).foregroundStyle(Palette.onColor)
+                            .frame(width: 36, height: 44)
+                            .background(category.stampColor)
+                            .padding(3)
+                            .background { StampEdge(tooth: 3).fill(Palette.stampPaper).shadow(color: .black.opacity(0.22), radius: 1, y: 0.5) }
+                        Text("\(item.count)").font(.system(size: 10.5).monospacedDigit()).foregroundStyle(Palette.textSecondary)
+                    }
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        }
-    }
-
-    private var trips: some View {
-        FootprintCard(title: "Trips", value: Format.count(stats.completedTrips.count, "trip"), action: "All Trips", stacksGraph: true,
-                      graphText: stats.completedTrips.first.map { "Latest, \($0.name)" } ?? "", onOpen: { onOpen(.trips) }) {
-            if let latest = stats.completedTrips.first {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Latest").font(.caption).foregroundStyle(Palette.textSecondary)
-                    Text(latest.name).font(.atlas(.footnote)).lineLimit(2).multilineTextAlignment(.leading)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-            }
+            .accessibilityHidden(true)
         }
     }
 }

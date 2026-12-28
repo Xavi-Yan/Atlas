@@ -99,6 +99,8 @@ nonisolated struct DayKey: Hashable, Comparable, Codable, Sendable, CustomString
     var weekdayText: String { formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) }
     /// "Thu, Jun 11, 2027"
     var fullText: String { formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year()) }
+    /// "June 2027"
+    var monthText: String { formatted(.dateTime.month(.wide).year()) }
     /// "Jun 11, 2027"
     var mediumText: String { formatted(.dateTime.month(.abbreviated).day().year()) }
 }

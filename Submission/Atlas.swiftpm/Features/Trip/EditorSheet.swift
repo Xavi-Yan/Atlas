@@ -8,8 +8,13 @@ struct EditorSheet: View {
     let onSaved: (ItineraryRef?) -> Void
 
     var body: some View {
+        if case .photos = request { PhotoImportView(trip: trip) } else { forms }
+    }
+
+    private var forms: some View {
         AtlasNavigationStack {
             switch request {
+            case .photos: EmptyView()
             case .add(let kind):
                 switch kind {
                 case .flight, .train, .bus, .drive, .ferry:

@@ -115,10 +115,11 @@ struct InfoRow: View {
 
 struct FilterChips: View {
     @Binding var selection: MapFilter
+    var filters = MapFilter.allCases
 
     var body: some View {
         PanelChipRow(spacing: 20) {
-            ForEach(MapFilter.allCases) { filter in
+            ForEach(filters) { filter in
                 PanelChip(title: filter.title, isSelected: filter == selection) { selection = filter }
             }
         }

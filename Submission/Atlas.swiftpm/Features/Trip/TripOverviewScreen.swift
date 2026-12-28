@@ -19,6 +19,7 @@ enum EditorRequest: Identifiable {
     case editTrip
     case share
     case memory(MemoryAttachment)
+    case photos
 
     var id: String {
         switch self {
@@ -28,6 +29,7 @@ enum EditorRequest: Identifiable {
         case .editTrip: "editTrip"
         case .share: "share"
         case .memory(let a): "memory-\(a)"
+        case .photos: "photos"
         }
     }
 }
@@ -59,7 +61,9 @@ struct TripOverviewScreen: View {
     @State private var detailRef: ItineraryRef?
     @State private var editor: EditorRequest?
     @State private var staffRequest: StaffCardRequest?
-    @State private var memoryToShow: Memory?
+    /// A friend's memory, in words.
+    @State private var memoryToRead: Memory?
+    @State private var viewer: MemoryViewerRequest?
     @State private var pendingDelete: ItineraryRef?
     @State private var confirmTripDelete = false
     @State private var confirmMarkDone = false
@@ -111,9 +115,8 @@ struct TripOverviewScreen: View {
                 if let ref { focusAfterSave(ref) }
             }
         }
-        .sheet(item: $memoryToShow) { memory in
-            MemoryDetailView(memory: memory, isReadOnly: mode.isReadOnly)
-        }
+        .sheet(item: $memoryToRead) { SharedMemoryView(memory: $0) }
+        .fullScreenCover(item: $viewer) { MemoryViewer(request: $0) }
         .sheet(isPresented: $showingPicker) {
             TripPickerView()
         }
@@ -159,7 +162,7 @@ struct TripOverviewScreen: View {
                                  onEdit: { editor = .edit(ref) },
                                  onDelete: { pendingDelete = ref },
                                  onAddMemory: { editor = .memory($0) },
-                                 onOpenMemory: { memoryToShow = $0 },
+                                 onOpenMemory: showMemory,
                                  onFocus: { focus(.item(ref)) })
                     .id(ref)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -184,7 +187,9 @@ struct TripOverviewScreen: View {
                     onShowStaff: showStaffCard,
                     onAdd: { editor = .add($0) },
                     onPicker: { showingPicker = true },
-                    onOpenMemory: { memoryToShow = $0 },
+                    memories: rowMemories,
+                    onOpenItem: showItem,
+                    onAddPhotos: { editor = .photos },
                     onMarkPastDone: { confirmMarkDone = true },
                     onBack: onBack,
                     tripMenu: { AnyView(tripMenu) })
@@ -204,7 +209,8 @@ struct TripOverviewScreen: View {
             if trip.isCheckable(today: app.today) {
                 Button("Check My Plan", systemImage: "checkmark.circle") { showingCheck = true }
             }
-            Button("Add Memory", systemImage: "photo.on.rectangle") { editor = .memory(.trip) }
+            Button("Add Photos", systemImage: "photo.badge.plus") { editor = .photos }
+            Button("Write a Note", systemImage: "square.and.pencil") { editor = .memory(.trip) }
             Button("Share with Friends", systemImage: "person.2") { editor = .share }
             Divider()
             Button("Delete Trip", systemImage: "trash", role: .destructive) { confirmTripDelete = true }
@@ -274,13 +280,35 @@ struct TripOverviewScreen: View {
             .accessibilityHint("The whole trip, or one city")
             Menu {
                 Picker("Filter", selection: $filter) {
-                    ForEach(MapFilter.allCases) { f in Label(f.title, systemImage: f.symbol).tag(f) }
+                    ForEach(filters) { f in Label(f.title, systemImage: f.symbol).tag(f) }
                 }
             } label: {
                 MapControlLabel(symbol: filter == .all ? "line.3.horizontal.decrease" : filter.symbol)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Filter map, currently \(filter.title)")
+        }
+    }
+
+    // MARK: Memories
+
+    /// A friend may keep memories to themself; then the filter isn't offered.
+    private var filters: [MapFilter] { MapFilter.allCases.filter { $0 != .memories || permissions?.memories != false } }
+
+    /// The memories of each plan, for the small photo beside its row.
+    private var rowMemories: [ItineraryRef: [Memory]] {
+        guard !mode.isReadOnly else { return [:] }
+        return Dictionary(grouping: MemoryLibrary.ordered(trip.memories).filter { $0.record != nil }) { $0.record! }
+    }
+
+    private func showMemory(_ memory: Memory) {
+        if let item = MemoryLibrary.items([memory]).first { showItem(item) }
+    }
+
+    private func showItem(_ item: MemoryItem) {
+        guard !mode.isReadOnly else { return memoryToRead = item.memory }
+        viewer = MemoryViewerRequest(items: MemoryLibrary.items(trip.memories), start: item.id) { memory in
+            if let record = memory.record { open(record) } else { closeDetail() }
         }
     }
 
@@ -310,6 +338,10 @@ struct TripOverviewScreen: View {
     }
 
     private func selectFromMap(_ target: MapTarget?) {
+        if case .memory(let id) = target {
+            if let memory = trip.memories.first(where: { $0.id == id }) { showMemory(memory) }
+            return
+        }
         guard let target else {
             if selection != nil { withAnimation(.snappy) { selection = nil } }
             return

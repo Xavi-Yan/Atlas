@@ -25,6 +25,7 @@ struct DiningDetailView: View {
                 InfoItem(label: "Reference", value: isShared ? "" : dining.reservationReference, monospaced: true),
             ])
 
+            if !dining.memories.isEmpty { MemoriesSection(memories: dining.memories, context: memories) }
             if dining.status == .visited || dining.rating != nil {
                 DetailSection(title: "Your Rating") {
                     HStack {
@@ -90,7 +91,7 @@ struct DiningDetailView: View {
                 Label(history, systemImage: "clock.arrow.circlepath").font(.footnote).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
             }
             if let trip = dining.trip { LinkedTripRow(trip: trip) }
-            MemoriesSection(memories: dining.memories, context: memories)
+            if dining.memories.isEmpty { MemoriesSection(memories: [], context: memories) }
         }
     }
 

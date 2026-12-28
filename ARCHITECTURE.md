@@ -30,7 +30,7 @@ Views are thin. Every rule that matters, such as which trip to show, how the iti
 | `Visit` | One visit to an attraction | `place: Place` |
 | `DiningVisit` | A first-class restaurant experience: rating, dishes, price, party size | `place: Place` |
 | `Place` | A reusable geographic identity (airport, station, hotel, restaurant…) | nullify inverses from journeys, stays, visits and dining |
-| `Memory` / `MediaAsset` | A memory attached to a trip and optionally to one record. Photos use `.externalStorage`. | cascade → `media` |
+| `Memory` / `MediaAsset` | A memory attached to a trip and optionally to one record. An empty `dayKey` means its photos have no date. Photos use `.externalStorage`. | cascade → `media` |
 | `FriendProfile` / `TripParticipant` | Fictional local friends and per-trip sharing permissions | cascade → their trips |
 
 Conventions:
@@ -61,6 +61,15 @@ Lifecycle depends only on dates. It never depends on the status of individual re
 - **Day titles.** Each day is titled "Travel Day", with the city you sleep in, or with the dominant city.
 - **Filters.** Filters hide rows but never change day titles.
 - **Sharing.** `SharingPermissions` hides whole categories for friends' trips.
+
+### Memories (`MemoryLibrary`, `PhotoSorter`, `PhotoImport`, `PhotoStore`)
+
+- **Albums aren't stored.** `MemoryLibrary` derives days, months, covers and the viewer's order from the trips' memories, so they always match the plans.
+- **Where a photo goes.** `PhotoSorter` uses plain rules. With a location, the nearest plan of that day within 1 km; places typed in by hand are skipped, because they sit in the middle of their city. Without one, the plan that began last (up to 2.5 hours for a place, 2 for a meal). Otherwise the journey under way, by the clock at either end. Otherwise just the day. Photos without a date are "Unsorted".
+- **Local clock.** Cameras save the time without a time zone, so `MediaAsset.takenLocal` keeps it as text. It is optional, so older stores open unchanged.
+- **Location left out.** Saved copies are at most 2048 pixels and carry no metadata, so a photo shared from Atlas doesn't say where it was taken.
+- **Memory use.** ImageIO decodes straight to the size needed, away from the main thread, and photos are read one at a time. `PhotoStore` caches small versions.
+- **No duplicates.** A photo with the same second and size as one already in the trip is skipped.
 
 ### Footprints statistics (`FootprintsCalculator.compute`)
 

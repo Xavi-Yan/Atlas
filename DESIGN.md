@@ -42,8 +42,8 @@
 
 ## Interaction
 
-- **Tab bar.** Trip, Friends and Footprints share one bar. Add Trip is an action, not a place, so it sits apart in its own circle. It uses the system's `.prominent` tab role on iOS 27 and the search role's placement on iOS 26.
-- **One frame, three pages.** Switching tabs changes only the content. The panel keeps its height, and the title, buttons and chips stay in the same places. Opening a friend or a past trip keeps the same frame too.
+- **Tab bar.** Trip, Friends, Memories and Footprints share one bar. Add Trip is an action, not a place, so it sits apart in its own circle. It uses the system's `.prominent` tab role on iOS 27 and the search role's placement on iOS 26.
+- **One frame for every tab.** Switching tabs changes only the content. The panel keeps its height, and the title, buttons and chips stay in the same places. Opening a friend or a past trip keeps the same frame too.
 - **Scroll to expand.** Dragging up anywhere on the panel raises it before its content scrolls. Dragging down at the top of the content lowers it. A quick flick moves one height at a time.
 - **A short trip header.** The name, one line for dates and cities, three round buttons and the filters. The year appears only when it isn't obvious. Choosing a city moves only the map, so the cities are in the map's own button, with Whole Trip and With Flights.
 - **Back means back.** An item opened from Footprints or a friend's page returns there, not to the trip's timeline.
@@ -56,6 +56,14 @@
 - **Zoom-dependent detail.** At world zoom you see routes and city summaries. Zooming in reveals individual places, then labels.
 - **Rapid add.** After saving, "Add Another" keeps the last date and city, so a whole day of restaurants and sights can be entered quickly.
 - **Empty states always offer the next action.** A new trip shows four large add tiles. With no trip at all, the app offers Create Trip and past trips.
+
+### Memories
+
+- **Three ways in.** The Memories tab, the small print beside an item in the timeline, and the Memories filter of a trip. All open the same viewer.
+- **Sorted by the trip, not by the camera roll.** An album goes by day, then by plan, so a photo sits under the place it shows. Words stay with their photos, and a note without a photo is a card of its own.
+- **Suggest, then ask.** Adding many photos shows where each would go before anything is saved. Groups and single photos can be moved.
+- **Prints on the map.** Photos have a white border, on a pile when there are several, so they can't be mistaken for places.
+- **Black only around photos.** The viewer is the one place without paper, so nothing tints the picture. A tap hides the text.
 
 ### Footprints
 
@@ -100,9 +108,9 @@
 
 ## Empty tabs
 
-Trip, Friends and Footprints share one empty page (`EmptyPages.swift`), so an empty app still feels like Atlas.
+Trip, Friends, Memories and Footprints share one empty page (`EmptyPages.swift`), so an empty app still feels like Atlas.
 
-- **Something odd at sea.** Old atlases filled empty seas with monsters. Trip shows a suitcase that sailed without you, Friends a sea monster, and Footprints an island with a couch and a fridge. They are drawn in ink on a wave line that runs across the panel.
+- **Something odd at sea.** Old atlases filled empty seas with monsters. Trip shows a suitcase that sailed without you, Friends a sea monster, Memories a photo in a bottle, and Footprints an island with a couch and a fridge. They are drawn in ink on a wave line that runs across the panel.
 - **Same shape every time.** Three header lines, a drawing, a headline, a short text and one hint about what to do next.
 - **An arrow, not a second button.** Add Trip is already in the tab bar, so a dashed arrow points to it. On iPad the tab bar is at the top, so a button takes the arrow's place.
 - **Dry, not cute.** One joke per page, and the text still says what the tab is for.

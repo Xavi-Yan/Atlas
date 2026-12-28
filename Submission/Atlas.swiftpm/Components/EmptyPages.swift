@@ -1,16 +1,17 @@
 import SwiftUI
 
-// What the three tabs show before there is anything to show. Old atlases filled their empty seas
+// What the tabs show before there is anything to show. Old atlases filled their empty seas
 // with monsters, so each tab has something odd at sea. The panel always has the same shape: a
 // drawing, a headline, a line of text, and one hint about what to do next.
 
 enum EmptyTab: CaseIterable {
-    case trip, friends, footprints
+    case trip, friends, memories, footprints
 
     var headline: String {
         switch self {
         case .trip: "Your suitcase left without you"
         case .friends: "Here be no friends"
+        case .memories: "Pics or it didn't happen"
         case .footprints: "Couch to fridge doesn't count"
         }
     }
@@ -19,6 +20,7 @@ enum EmptyTab: CaseIterable {
         switch self {
         case .trip: "It's halfway across the Atlantic by now. Plan a trip and you might still catch it."
         case .friends: "Just a sea monster, and it never shares its plans. Trips your friends share will show up here."
+        case .memories: "Add photos from a trip and they'll wash up here, already sorted by day and place."
         case .footprints: "Mark a real trip as done, and the countries and cities you saw get inked onto this map."
         }
     }
@@ -28,6 +30,7 @@ enum EmptyTab: CaseIterable {
         switch self {
         case .trip: "Drawing: a suitcase sailing away with a question mark on its sail"
         case .friends: "Drawing: a sea monster, looking unimpressed"
+        case .memories: "Drawing: a photo drifting at sea in a bottle"
         case .footprints: "Drawing: a tiny island with a palm tree, and footprints from a couch to a fridge"
         }
     }
@@ -153,6 +156,7 @@ private struct EmptyDrawing: View {
                 switch tab {
                 case .trip: drawSuitcase(aboveWater(context, sea), time)
                 case .friends: drawMonster(aboveWater(context, sea), time)
+                case .memories: drawBottle(aboveWater(context, sea), time)
                 case .footprints: break
                 }
                 context.stroke(sea, with: .color(Palette.place), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
@@ -225,6 +229,40 @@ private struct EmptyDrawing: View {
         }
         // A luggage tag, because it belongs to somebody.
         outlined(boat, Path(roundedRect: CGRect(x: -9, y: -17, width: 18, height: 11), cornerRadius: 2), fill: Palette.card, line: 1)
+    }
+
+    // MARK: Memories
+
+    private func drawBottle(_ context: GraphicsContext, _ time: Double) {
+        var bottle = context
+        bottle.translateBy(x: 96, y: 92 + 2.5 * sin(time * 1.5))
+        bottle.rotate(by: .degrees(-14 + 4 * sin(time * 1.1)))
+
+        var glass = Path()
+        glass.move(to: CGPoint(x: -50, y: -22))
+        glass.addLine(to: CGPoint(x: 22, y: -22))
+        glass.addCurve(to: CGPoint(x: 48, y: -8), control1: CGPoint(x: 36, y: -22), control2: CGPoint(x: 38, y: -8))
+        glass.addLine(to: CGPoint(x: 64, y: -8)); glass.addLine(to: CGPoint(x: 64, y: 8)); glass.addLine(to: CGPoint(x: 48, y: 8))
+        glass.addCurve(to: CGPoint(x: 22, y: 22), control1: CGPoint(x: 38, y: 8), control2: CGPoint(x: 36, y: 22))
+        glass.addLine(to: CGPoint(x: -50, y: 22))
+        glass.addQuadCurve(to: CGPoint(x: -50, y: -22), control: CGPoint(x: -62, y: 0))
+        outlined(bottle, glass, fill: Palette.ferry.opacity(0.22), line: 2)
+        outlined(bottle, Path(roundedRect: CGRect(x: 60, y: -6, width: 14, height: 12), cornerRadius: 2.5), fill: Palette.stay)
+
+        // An instant photo of somebody's holiday.
+        var photo = bottle
+        photo.rotate(by: .degrees(7))
+        outlined(photo, Path(CGRect(x: -32, y: -18, width: 32, height: 37)), fill: Palette.card, line: 1.3)
+        let picture = CGRect(x: -28.5, y: -14.5, width: 25, height: 23)
+        photo.fill(Path(picture), with: .color(Palette.place.opacity(0.45)))
+        photo.fill(Path(ellipseIn: CGRect(x: -13, y: -12, width: 7, height: 7)), with: .color(Palette.stay))
+        var hills = Path()
+        hills.move(to: CGPoint(x: -28.5, y: 8.5)); hills.addLine(to: CGPoint(x: -21, y: -3)); hills.addLine(to: CGPoint(x: -15.5, y: 3))
+        hills.addLine(to: CGPoint(x: -10.5, y: -2)); hills.addLine(to: CGPoint(x: -3.5, y: 8.5)); hills.closeSubpath()
+        photo.fill(hills, with: .color(Palette.footprints))
+        photo.stroke(Path(picture), with: ink, lineWidth: 0.8)
+        // A glint on the glass.
+        bottle.stroke(Path { $0.move(to: CGPoint(x: 8, y: -15)); $0.addLine(to: CGPoint(x: 24, y: -14)) }, with: .color(Palette.card), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
     }
 
     // MARK: Friends

@@ -51,7 +51,8 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 | **Lists and Reminders** | Packing and before-you-go lists suggested from the trip itself. Reminders for check-in, leaving, plans with a time and unfinished lists, delivered by iOS without a connection. |
 | **Friends** | The same map-and-panel layout, showing fictional friends' shared trips, sharing permissions, and a privacy explainer. |
 | **Add Trip** (the separate + button) | A native sheet with destination search, validated dates and an automatic name. |
-| **Footprints** | The same layout: every route and visited country on the map, and a card with a number and a graph for journeys, stays, food, countries, places and trips. Each opens its own page: a globe and past journeys, a key rack, a restaurant bill, country shapes, a sheet of stamps. A year filter applies to all of them. Everything is computed from saved records. |
+| **Memories** | Photos and notes from every trip: one album per trip, sorted by day and place, plus all photos by month and favorites. Photos lie on the map where they were taken. Add up to 50 at once: Atlas reads each photo's date and location on the device and suggests the day and place. A full-screen viewer to swipe, zoom, share and delete. |
+| **Footprints** | The same layout: every route and visited country on the map, and a card with a number and a graph for journeys, stays, food, countries and places, with past trips listed below. Each card opens its own page: a globe and past journeys, a key rack, a restaurant bill, country shapes, a sheet of stamps. A year filter applies to all of them. Everything is computed from saved records. |
 
 ## Swift Student Challenge package
 

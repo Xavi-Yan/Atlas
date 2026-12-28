@@ -25,6 +25,7 @@ struct VisitDetailView: View {
             }
             .cardBackground()
 
+            if !visit.memories.isEmpty { MemoriesSection(memories: visit.memories, context: memories) }
             if let place = visit.place {
                 MiniMapView(content: MapContentBuilder.content(place: place, target: .item(.visit(visit.id)), symbol: category.symbol, color: Palette.place),
                             selection: .item(.visit(visit.id)), focusPoints: [MapProjection.project(place.coordinate)], maxZoom: 13.5)
@@ -41,7 +42,7 @@ struct VisitDetailView: View {
                 }
             }
             if let trip = visit.trip { LinkedTripRow(trip: trip) }
-            MemoriesSection(memories: visit.memories, context: memories)
+            if visit.memories.isEmpty { MemoriesSection(memories: [], context: memories) }
         }
     }
 

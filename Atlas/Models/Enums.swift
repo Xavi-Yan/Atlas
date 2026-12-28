@@ -15,7 +15,7 @@ nonisolated enum EventCategory: String, CaseIterable, Codable, Sendable {
 }
 
 nonisolated enum MapFilter: String, CaseIterable, Identifiable, Sendable {
-    case all, transport, stays, places, dining
+    case all, transport, stays, places, dining, memories
     var id: String { rawValue }
 
     var title: String {
@@ -25,6 +25,7 @@ nonisolated enum MapFilter: String, CaseIterable, Identifiable, Sendable {
         case .stays: "Stays"
         case .places: "Places"
         case .dining: "Dining"
+        case .memories: "Memories"
         }
     }
 
@@ -35,9 +36,11 @@ nonisolated enum MapFilter: String, CaseIterable, Identifiable, Sendable {
         case .stays: "bed.double.fill"
         case .places: "building.columns.fill"
         case .dining: "fork.knife"
+        case .memories: "photo.on.rectangle"
         }
     }
 
+    /// Whether a plan of this category is in the list. Memories show the album instead of plans.
     func includes(_ category: EventCategory) -> Bool {
         switch self {
         case .all: true
@@ -45,6 +48,7 @@ nonisolated enum MapFilter: String, CaseIterable, Identifiable, Sendable {
         case .stays: category == .stay
         case .places: category == .place
         case .dining: category == .dining
+        case .memories: false
         }
     }
 }

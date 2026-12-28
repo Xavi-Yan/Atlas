@@ -26,6 +26,7 @@ struct StayDetailView: View {
             .padding(14)
             .cardBackground()
 
+            if !stay.memories.isEmpty { MemoriesSection(memories: stay.memories, context: memories) }
             if !isShared {
                 if let place = stay.place {
                     MiniMapView(content: MapContentBuilder.content(place: place, target: .item(.stay(stay.id)), symbol: stay.category.symbol, color: Palette.stay),
@@ -61,7 +62,7 @@ struct StayDetailView: View {
                 StatusPickerCard(title: "Status", options: BookingStatus.allCases, label: \.title, selection: $stay.bookingStatus)
             }
             if let trip = stay.trip { LinkedTripRow(trip: trip) }
-            MemoriesSection(memories: stay.memories, context: memories)
+            if stay.memories.isEmpty { MemoriesSection(memories: [], context: memories) }
         }
     }
 

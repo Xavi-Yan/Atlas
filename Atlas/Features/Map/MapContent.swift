@@ -5,6 +5,7 @@ nonisolated enum MapTarget: Hashable {
     case item(ItineraryRef)
     case friend(UUID)
     case trip(UUID)
+    case memory(UUID)
 }
 
 struct MapRoute: Identifiable {
@@ -17,7 +18,7 @@ struct MapRoute: Identifiable {
     var isMuted = false
 }
 
-nonisolated enum MapMarkerKind { case poi, endpoint, friend }
+nonisolated enum MapMarkerKind { case poi, endpoint, friend, photo }
 
 struct MapMarker: Identifiable {
     let id: String
@@ -35,6 +36,8 @@ struct MapMarker: Identifiable {
     var isMuted = false
     /// Shown instead of the symbol. Markers with a badge are never grouped, so a numbered day stays readable.
     var badge: String? = nil
+    /// Shown as a small print.
+    var memory: Memory? = nil
 }
 
 struct MapContent {
@@ -113,6 +116,7 @@ enum MapContentBuilder {
                        subtitle: d.place?.cuisine ?? cat.title, muted: d.status == .skipped)
             }
         }
+        if filter == .memories && p.memories { content.markers += photos(trip.memories, showsPhotos: permissions == nil) }
         // A brand-new trip still shows where it's going.
         if content.isEmpty && filter == .all {
             for d in trip.destinations where d.kind != PlaceKind.country.rawValue {
@@ -154,6 +158,17 @@ enum MapContentBuilder {
     }
 
     /// Routes of the given journeys (Footprints lifetime map).
+    /// One marker for each memory that has a place.
+    static func photos(_ memories: [Memory], showsPhotos: Bool = true) -> [MapMarker] {
+        memories.compactMap { memory in
+            guard let coordinate = memory.coordinate else { return nil }
+            let city = (memory.stay?.place ?? memory.visit?.place ?? memory.diningVisit?.place ?? memory.journey?.destination)
+            return MapMarker(id: "p-\(memory.id)", target: .memory(memory.id), kind: showsPhotos ? .photo : .poi, point: MapProjection.project(coordinate), coordinate: coordinate,
+                             symbol: "quote.opening", color: Palette.accent, title: memory.title, subtitle: memory.locationName ?? "",
+                             cityKey: city?.cityKey ?? memory.id.uuidString, cityName: city?.city ?? "", memory: memory)
+        }
+    }
+
     static func routes(for journeys: [Journey]) -> [MapRoute] {
         journeys.compactMap { j in
             guard let g = j.routeGeometry else { return nil }

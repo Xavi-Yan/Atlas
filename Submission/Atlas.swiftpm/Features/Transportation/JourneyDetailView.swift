@@ -18,6 +18,7 @@ struct JourneyDetailView: View {
                 PlansChangedSection(journey: journey, trip: trip)
             }
             schedule
+            if !journey.memories.isEmpty { MemoriesSection(memories: journey.memories, context: memories) }
             if !memories.isReadOnly, let trip = journey.trip {
                 DocumentsSection(documents: journey.documents, trip: trip, attachment: .journey(journey.id))
             }
@@ -58,7 +59,7 @@ struct JourneyDetailView: View {
             if let trip = journey.trip {
                 LinkedTripRow(trip: trip)
             }
-            MemoriesSection(memories: journey.memories, context: memories)
+            if journey.memories.isEmpty { MemoriesSection(memories: [], context: memories) }
         }
     }
 

@@ -37,11 +37,45 @@ extension Memory {
         set { dayKey = newValue.string }
     }
 
-    var sortedMedia: [MediaAsset] { media.sorted { $0.createdAt < $1.createdAt } }
+    /// Photos without a date wait under "Unsorted" until they are given a day.
+    var isUndated: Bool { dayKey.isEmpty }
+
+    /// In the order they were taken, as far as that is known.
+    var sortedMedia: [MediaAsset] { media.sorted { ($0.takenLocal ?? "9", $0.createdAt) < ($1.takenLocal ?? "9", $1.createdAt) } }
+
+    /// The flight, stay, place or meal this memory belongs to.
+    var record: ItineraryRef? {
+        journey.map { .journey($0.id) } ?? stay.map { .stay($0.id) } ?? visit.map { .visit($0.id) } ?? diningVisit.map { .dining($0.id) }
+    }
 
     /// Name of the record this memory is attached to.
     var contextTitle: String? {
         journey?.title ?? stay?.name ?? visit?.name ?? diningVisit?.name
+    }
+
+    var contextSymbol: String {
+        journey?.mode.symbol ?? stay?.category.symbol ?? visit?.place?.attractionCategory.symbol ?? diningVisit?.place?.diningCategory.symbol ?? "calendar"
+    }
+
+    var coordinate: GeoCoordinate? {
+        guard let latitude, let longitude else { return nil }
+        let c = GeoCoordinate(latitude, longitude)
+        return c.isValid ? c : nil
+    }
+
+    /// Minutes after midnight, where the memory happened: when its record starts, or when its first photo was taken.
+    var minuteOfDay: Int? {
+        func minutes(_ date: Date?, _ zone: TimeZone) -> Int? {
+            guard let date else { return nil }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone
+            let c = calendar.dateComponents([.hour, .minute], from: date)
+            return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        }
+        return minutes(visit?.time, visit?.timeZone ?? .current) ?? minutes(diningVisit?.time, diningVisit?.timeZone ?? .current)
+            ?? (journey?.departureDay == day ? minutes(journey?.departureTime, journey?.departureTimeZone ?? .current) : nil)
+            ?? (journey?.arrivalDay == day ? minutes(journey?.arrivalTime, journey?.arrivalTimeZone ?? .current) : nil)
+            ?? sortedMedia.first?.takenLocal.flatMap { PhotoStamp(takenLocal: $0).minute }
     }
 }
 
@@ -60,6 +94,9 @@ final class MediaAsset {
     @Attribute(.externalStorage) var imageData: Data?
     var caption: String = ""
     var createdAt: Date = Date()
+    /// When a photo was taken, as the clock read there: "2025-10-27 18:04:10". Optional, so memories
+    /// saved by earlier versions still open.
+    var takenLocal: String?
     var memory: Memory?
 
     init(kind: MediaKind, artworkKey: String? = nil, imageData: Data? = nil, caption: String = "") {

@@ -77,7 +77,10 @@ struct ItinerarySheetRoot: View {
     var onShowStaff: (ItineraryEntry) -> Void = { _ in }
     let onAdd: (AddKind) -> Void
     let onPicker: () -> Void
-    let onOpenMemory: (Memory) -> Void
+    /// The memories of each plan. Rows show the first as a small print.
+    var memories: [ItineraryRef: [Memory]] = [:]
+    var onOpenItem: (MemoryItem) -> Void = { _ in }
+    var onAddPhotos: () -> Void = {}
     let onMarkPastDone: () -> Void
     var onBack: (() -> Void)? = nil
     @ViewBuilder var tripMenu: () -> AnyView
@@ -88,14 +91,16 @@ struct ItinerarySheetRoot: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                        if !warnings.isEmpty {
+                        if !warnings.isEmpty && filter != .memories {
                             PlanCheckBanner(warnings: warnings, onReview: onReviewWarnings)
                                 .padding(.horizontal, Metrics.hPadding).padding(.top, 12)
                         }
-                        if duePlans > 0 && !isReadOnly {
+                        if duePlans > 0 && !isReadOnly && filter != .memories {
                             reviewBanner.padding(.horizontal, Metrics.hPadding).padding(.top, 12)
                         }
-                        if !trip.hasItinerary {
+                        if filter == .memories {
+                            album
+                        } else if !trip.hasItinerary {
                             emptyState
                         } else if days.isEmpty {
                             ContentUnavailableView("Nothing in \(filter.title)", systemImage: filter.symbol,
@@ -113,15 +118,24 @@ struct ItinerarySheetRoot: View {
                                     }
                                     ForEach(day.entries) { entry in
                                         let offersCard = staffRefs.contains(entry.ref)
+                                        // A stay has two rows, but its photos belong to arriving.
+                                        let photos = entry.kind == .checkOut ? [] : memories[entry.ref] ?? []
                                         Button { onSelect(entry.ref) } label: {
                                             ItineraryRow(entry: entry, isSelected: selection == .item(entry.ref),
-                                                         trailingSpace: offersCard ? StaffRowButton.width : 0)
+                                                         trailingSpace: (offersCard ? StaffRowButton.width : 0) + (photos.isEmpty ? 0 : PhotoRowButton.width))
                                         }
                                         .buttonStyle(RowButtonStyle())
                                         .accessibilitySortPriority(1)
                                         // Beside the row's own button, not inside it, so each has its own tap and VoiceOver stop.
                                         .overlay(alignment: .trailing) {
-                                            if offersCard { StaffRowButton(title: entry.title) { onShowStaff(entry) } }
+                                            HStack(spacing: 0) {
+                                                if !photos.isEmpty {
+                                                    PhotoRowButton(memories: photos, title: entry.title) {
+                                                        if let first = MemoryLibrary.items(photos).first { onOpenItem(first) }
+                                                    }
+                                                }
+                                                if offersCard { StaffRowButton(title: entry.title) { onShowStaff(entry) } }
+                                            }
                                         }
                                         .accessibilityElement(children: .contain)
                                         .id(entry.id)
@@ -131,7 +145,6 @@ struct ItinerarySheetRoot: View {
                                 }
                             }
                         }
-                        memoriesStrip
                     }
                     .padding(.bottom, 12)
                     .movesPanelWhenScrolled()
@@ -176,8 +189,8 @@ struct ItinerarySheetRoot: View {
                 }
                 .buttonStyle(.borderless)
             }
-            if trip.hasItinerary {
-                FilterChips(selection: $filter)
+            if trip.hasItinerary || !trip.memories.isEmpty {
+                FilterChips(selection: $filter, filters: MapFilter.allCases.filter { $0 != .memories || permissions?.memories != false })
             }
         }
     }
@@ -226,28 +239,22 @@ struct ItinerarySheetRoot: View {
 
     // MARK: Memories
 
-    @ViewBuilder
-    private var memoriesStrip: some View {
-        let showMemories = permissions?.memories ?? true
-        let memories = trip.memories.sorted { $0.day == $1.day ? $0.createdAt < $1.createdAt : $0.day < $1.day }
-        if showMemories && !memories.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Memories").sectionLabelStyle().padding(.horizontal, Metrics.hPadding)
-                ScrollView(.horizontal) {
-                    HStack(spacing: 10) {
-                        ForEach(memories) { memory in
-                            Button { onOpenMemory(memory) } label: {
-                                MemoryCard(memory: memory, showsPhotos: permissions == nil)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, Metrics.hPadding)
-                }
-                .scrollIndicators(.hidden)
+    /// The trip's album, instead of its plans.
+    private var album: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            if trip.memories.isEmpty {
+                Text(isReadOnly ? "No memories shared yet." : "Photos and notes from this trip will be sorted here by day.")
+                    .font(.subheadline).foregroundStyle(Palette.textSecondary)
+            } else {
+                AlbumDays(trip: trip, showsPhotos: permissions == nil, onOpen: onOpenItem, onOpenRecord: onSelect)
             }
-            .padding(.top, 20)
+            if !isReadOnly {
+                Button(action: onAddPhotos) { Label("Add Photos", systemImage: "photo.badge.plus").font(.subheadline.weight(.semibold)) }
+                    .buttonStyle(.atlas)
+            }
         }
+        .padding(.horizontal, Metrics.hPadding).padding(.top, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -405,6 +412,35 @@ struct StaffRowButton: View {
         .buttonStyle(.plain)
         .padding(.trailing, 4)
         .accessibilityLabel("Show \(title) to staff")
+    }
+}
+
+/// The photos taken at a plan, as a small print beside its row.
+struct PhotoRowButton: View {
+    static let width: CGFloat = 50
+    let memories: [Memory]
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        let count = memories.reduce(0) { $0 + max($1.media.count, 1) }
+        Button(action: action) {
+            ZStack {
+                if count > 1 { paper.rotationEffect(.degrees(8)) }
+                paper.overlay { MemoryPrint(memory: memories.first { !$0.media.isEmpty } ?? memories.first, quoteSize: 13).padding(2.5) }
+                    .rotationEffect(.degrees(count > 1 ? -3 : 0))
+            }
+            .frame(width: 50, height: 48)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 11)
+        .accessibilityLabel("\(Format.count(count, "memory", "memories")) of \(title)")
+    }
+
+    private var paper: some View {
+        RoundedRectangle(cornerRadius: 2).fill(Palette.stampPaper).frame(width: 40, height: 40)
+            .shadow(color: .black.opacity(0.25), radius: 1.5, y: 0.5)
     }
 }
 

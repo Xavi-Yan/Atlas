@@ -11,7 +11,7 @@ xcodebuild test -project Atlas.xcodeproj -scheme Atlas -destination 'platform=iO
 ### Latest result (2026-12-25, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
 
 ```
-✔ Test run with 188 tests in 21 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
+✔ Test run with 194 tests in 22 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
 ** TEST SUCCEEDED **
 ```
 
@@ -31,6 +31,12 @@ The 5 skipped tests were last run on 2026-12-25 on the iPhone 17 simulator, wher
 | Shared panel | **Map panel** (11): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; a trip opens on its places, not on the flight from home; sample friends come back once, without the sample trips; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
 | Street map | **Offline street map** (8): every place in the sample trips has building-level data; the whole world has coastlines; sample drives and trains follow real roads and tracks end to end; tiles contain roads, buildings and English names; missing detail falls back to a wider tile; tiles draw into an image; two maps on screen both load fully; damaged or missing files don't crash |
 | Offline operation | **Offline resources** (4): the world map loads from the bundle (more than 150 countries); search works offline, including codes and diacritics; Houston→Tokyo great circle arcs north at about 10,700 km; projection round-trips |
+
+### Memories
+
+`MemoryTests` (6): a photo goes to the nearest plan, or by time without a location, or to the journey under way; hand-typed places aren't trusted; date and location are read from a real JPEG and left out of the saved copy; imported photos join existing memories, in the order taken, without duplicates; albums, months and notes; every sample picture can be drawn.
+
+Checked by hand in the iPhone 17e simulator (2026-12-28): albums, all photos and favorites; the viewer (swipe, zoom, hide the text, delete, Show in Trip); prints in the timeline and on the map; the Memories filter on your own and a friend's trip (words only); adding eight test photos through the system picker, all matched as expected, and moving one; dark mode and large text; the empty tab; a store saved by the previous version. **Not checked:** real camera photos, sharing a photo to another app, fifty photos at once, iPad.
 
 ### Wallet, guide, reminders and lists
 
@@ -98,7 +104,7 @@ Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check be
 | Footprints | 5 countries (Frankfurt correctly treated as a connection), 16 cities, 3 trips, 18 journeys; year filter chips; airport, station and stay breakdowns | ✅ |
 | Friends | Map markers, Traveling Now and Upcoming | ✅ after fixes: markers showed "•" instead of initials; "Maya is in Lisbon" reworded to "Maya's plan: Lisbon" so it doesn't imply live location; zero counts hidden |
 | Create Trip | Add Trip tab → sheet → destination search → Lisbon → auto-name "Lisbon Trip" → Create → empty overview with four add tiles | ✅ after fixes: the search field now focuses automatically; "Popular" lists one city per country; the empty trip shows a destination pin at country zoom |
-| Footprints front page and inner pages (2026-12-28) | All six cards and pages on iPhone 17e; All Time and 2025; keys, countries and markers move the map; a stay and a flight open and go back to the page they came from; dark mode; large text on the front page, Journeys and Stays | ✅ after fixes: Back used to land on the trip's timeline; at the largest text sizes VoiceOver found the map instead of the Back button; the red card glared in dark mode. Not checked: Reduce Motion, iPad, a real iPhone |
+| Footprints front page and inner pages (2026-12-28) | All cards and pages on iPhone 17e; All Time and 2025; keys, countries and markers move the map; a stay and a flight open and go back to the page they came from; dark mode; large text on the front page, Journeys and Stays | ✅ after fixes: Back used to land on the trip's timeline; at the largest text sizes VoiceOver found the map instead of the Back button; the red card glared in dark mode. Not checked: Reduce Motion, iPad, a real iPhone |
 | Detached Add button (2026-12-15) | "+" sits in its own circle beside Trip, Friends and Footprints; from Footprints it opens the Add Trip sheet, and Cancel returns to Footprints | ✅ on iOS 27.2; the iOS 26 fallback was not run |
 | Shared map-and-panel layout (2026-12-15) | Panel edge, title and buttons line up on Trip, Friends and Footprints; the height carries over when switching tabs at compact, medium and large; checked in light and dark mode, and with no data | ✅ after fixes: the end of a list could sit behind the tab bar at full height; header text shrank at compact height |
 | Pages inside Friends and Footprints (2026-12-15) | Open a trip from a map marker, a row and a flight's Details; go back by button, edge swipe and tapping the tab again; friend and year filters move the map; delete a past trip opened from Footprints | ✅ after fixes: deleting a year's last trip left that year selected; a drag interrupted by a closing page left the panel between heights |

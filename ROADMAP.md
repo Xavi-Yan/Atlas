@@ -14,7 +14,7 @@ What Apple's Swift Student Challenge pages said when this was written (December 
   3. Say "My train gets in three hours late. Keep dinner." Preview both days on the map, then apply and undo.
   4. Back on **Trip**, tap **1 thing to check**: Osaka has no hotel. Tap **Add Stay**, **Paste Confirmation**, **Try a Sample**, **Read Message**, **Use These**. The booking starts a day late, so tap **Change check-in to May 25** and save.
   5. Open **Footprints** for the world map and statistics of past trips.
-  6. Tap the trip name on **Trip**, choose **London & Paris**, and open Dishoom to see its memory and illustration.
+  6. Open **Memories**, then the **Pacific Coast Highway** album, and swipe through it full screen.
   7. Open **Friends** to see privacy-first sharing.
 - **English only.** All UI and docs are in English.
 

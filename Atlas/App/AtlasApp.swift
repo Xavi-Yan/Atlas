@@ -60,14 +60,15 @@ struct AtlasApp: App {
 /// App-wide navigation and selection state.
 @Observable
 final class AppState {
-    enum TabID: Hashable { case trip, friends, add, footprints }
+    enum TabID: Hashable { case trip, friends, memories, add, footprints }
 
     var selectedTab: TabID = .trip
     var isCreatingTrip = false
     var storeError: String?
     var today = DayKey.today()
-    /// Pages opened inside the Friends and Footprints tabs.
+    /// Pages opened inside the Friends, Memories and Footprints tabs.
     var friendsPath: [FriendsRoute] = []
+    var memoriesPath: [MemoriesRoute] = []
     var footprintsPath: [FootprintsRoute] = []
 
     /// A trip the user picked manually in the Trip tab; persisted across launches.
