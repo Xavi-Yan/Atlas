@@ -24,6 +24,8 @@ nonisolated struct TravelService: Equatable, Sendable {
     var code: String? = nil
     /// Other names it goes by: an airline's full name, or the brands of a hotel group.
     var aliases: [String] = []
+    /// Brands with everyday names, recognized only at the start of a hotel's name: "W Barcelona".
+    var openings: [String] = []
     var checkIn: Page? = nil
     var manage: Page
 }
@@ -50,9 +52,13 @@ extension TravelService {
         if let brand = brand.map(PlaceCatalog.normalize), !brand.isEmpty {
             return hotels.first { $0.goesBy(brand) }
         }
-        return hotels.first { service in
+        if let match = hotels.first(where: { service in
             ([service.name] + service.aliases).contains { words(name).contains(words($0)) }
-        }
+        }) { return match }
+        // "Thompson Denver" is a Hyatt; "Thompson House Inn" is somebody's inn.
+        let small = ["inn", "house", "motel", "lodge", "manor", "guesthouse", "guest", "b", "bed"]
+        guard category == .hotel, !small.contains(where: { words(name).contains(words($0)) }) else { return nil }
+        return hotels.first { $0.openings.contains { words(name).hasPrefix(words($0)) && words(name) != words($0) } }
     }
 
     /// " the ritz carlton kyoto ": whole words only, whatever the punctuation.
@@ -61,7 +67,7 @@ extension TravelService {
     }
 
     private func goesBy(_ normalized: String) -> Bool {
-        ([name] + aliases).contains { PlaceCatalog.normalize($0) == normalized }
+        ([name] + aliases + openings).contains { PlaceCatalog.normalize($0) == normalized }
     }
 
     static let airbnb = TravelService(name: "Airbnb", kind: .hotel, manage: Page(app: "https://www.airbnb.com/trips", web: "https://www.airbnb.com/trips"))
@@ -117,16 +123,20 @@ extension TravelService {
 
         // MARK: Hotels
         TravelService(name: "IHG", kind: .hotel,
-                      aliases: ["InterContinental", "Kimpton", "Holiday Inn", "Crowne Plaza", "Hotel Indigo", "Staybridge Suites", "Candlewood Suites", "Six Senses"],
+                      aliases: ["InterContinental", "Kimpton", "Holiday Inn", "Crowne Plaza", "Hotel Indigo", "Staybridge Suites", "Candlewood Suites", "Six Senses",
+                                "voco", "Vignette Collection", "Atwell Suites", "HUALUXE"],
                       manage: Page(app: "https://www.ihg.com/hotels/us/en/reservation", web: "https://www.ihg.com/")),
-        TravelService(name: "Hyatt", kind: .hotel, aliases: ["Andaz", "Alila"],
+        TravelService(name: "Hyatt", kind: .hotel, aliases: ["Andaz", "Alila", "Miraval", "Thompson Hotels"], openings: ["Thompson", "The Standard"],
                       manage: Page(app: "https://www.hyatt.com/mobile", web: "https://www.hyatt.com/")),
         TravelService(name: "Marriott", kind: .hotel,
-                      aliases: ["Sheraton", "Westin", "Ritz-Carlton", "St. Regis", "Courtyard by Marriott", "Moxy", "Aloft", "Le Méridien", "Fairfield by Marriott", "Residence Inn"],
+                      aliases: ["Sheraton", "Westin", "Ritz-Carlton", "St. Regis", "Courtyard by Marriott", "Moxy", "Aloft", "Le Méridien", "Fairfield by Marriott", "Residence Inn",
+                                "Autograph Collection", "Tribute Portfolio", "Delta Hotels", "SpringHill Suites", "TownePlace Suites", "AC Hotel", "citizenM"], openings: ["W"],
                       manage: Page(app: "https://www.marriott.com/", web: "https://www.marriott.com/reservation/lookupReservation.mi")),
-        TravelService(name: "Hilton", kind: .hotel, aliases: ["Conrad", "Waldorf Astoria", "DoubleTree", "Hampton Inn", "Embassy Suites"],
+        TravelService(name: "Hilton", kind: .hotel, aliases: ["Conrad", "Waldorf Astoria", "DoubleTree", "Hampton Inn", "Embassy Suites",
+                                                                 "LXR", "Curio Collection", "Tapestry Collection", "Homewood Suites", "Home2 Suites"],
                       manage: Page(web: "https://www.hilton.com/en/")),
-        TravelService(name: "Accor", kind: .hotel, aliases: ["Fairmont", "Sofitel", "Novotel", "Mercure", "ibis", "Mövenpick", "Swissôtel"],
+        TravelService(name: "Accor", kind: .hotel, aliases: ["Fairmont", "Sofitel", "Novotel", "Mercure", "ibis", "Mövenpick", "Swissôtel",
+                                                                "Raffles", "MGallery", "Mama Shelter", "25hours", "The Hoxton"], openings: ["Pullman"],
                       manage: Page(web: "https://all.accor.com/")),
     ]
 }

@@ -83,6 +83,35 @@ struct FootprintsTests {
         #expect(stats.totalNights == 8)
     }
 
+    @Test func staysAreGroupedByBrand() throws {
+        let context = ModelContext(try Fixture.container())
+        let trip = Fixture.trip("T", "2027-06-01", "2027-06-20", in: context)
+        func stay(_ name: String, _ start: String, _ end: String, brand: String? = nil, category: StayCategory = .hotel, status: BookingStatus = .completed, at existing: Place? = nil) -> Place {
+            let place = existing ?? Fixture.place(name, kind: .accommodation, city: "Tokyo", cc: "JP", tz: "Asia/Tokyo", in: context)
+            place.brand = brand
+            let stay = Stay(place: place, category: category, checkIn: Fixture.day(start), checkOut: Fixture.day(end))
+            stay.bookingStatus = status
+            context.insert(stay); stay.trip = trip
+            return place
+        }
+        let typed = stay("Hyatt Regency Tokyo", "2027-06-01", "2027-06-03")  // Typed in by hand, so no brand is saved.
+        _ = stay("Hyatt Regency Tokyo", "2027-06-10", "2027-06-11", at: typed)
+        _ = stay("Loft", "2027-06-13", "2027-06-14", category: .airbnb)
+        _ = stay("Hotel Zephyr", "2027-06-03", "2027-06-07")
+        _ = stay("Signiel", "2027-06-07", "2027-06-08", brand: "Lotte")
+        _ = stay("Hiiragiya", "2027-06-08", "2027-06-10", category: .ryokan)
+        _ = stay("Park Hyatt Tokyo", "2027-06-11", "2027-06-12", brand: "Hyatt", status: .booked)
+        _ = stay("Conrad", "2027-06-12", "2027-06-13", brand: "Hilton", status: .cancelled)
+
+        let stats = FootprintsCalculator.compute(trips: [trip], today: today)
+        #expect(stats.stayGroups.map(\.name) == ["Hyatt", "Airbnb", "Other"], "Other comes last, even with the most stays")
+        #expect(stats.stayGroups.first?.stays == 2 && stats.stayGroups.first?.places == ["Hyatt Regency Tokyo"])
+        #expect(stats.stayGroups.last?.places == ["Hotel Zephyr", "Hiiragiya", "Signiel"])
+        #expect(stats.stayGroups.map(\.stays).reduce(0, +) == stats.stayCount && stats.stayGroups.map(\.nights).reduce(0, +) == stats.totalNights, "The list adds up to the numbers above it")
+        #expect(stats.plannedStays == 1, "Booked counts as planned; cancelled doesn't")
+        #expect(FootprintsCalculator.compute(trips: [trip], year: 2026, today: today).plannedStays == 0)
+    }
+
     @Test func aLongLayoverWithAVisitIsAVisit() throws {
         let context = ModelContext(try Fixture.container())
         let trip = Fixture.trip("T", "2027-06-01", "2027-06-10", in: context)

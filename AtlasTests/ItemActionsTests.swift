@@ -88,6 +88,15 @@ struct ItemActionsTests {
         #expect(hotel("Hiiragiya Ryokan", .ryokan) == nil)
         #expect(hotel("Hiltonia Guesthouse") == nil, "Whole words only")
         #expect(hotel("Silver Lake Loft", .airbnb) == "Airbnb")
+        #expect(hotel("Thompson Denver") == "Hyatt")
+        #expect(hotel("The Standard, High Line", brand: "The Standard") == "Hyatt" && hotel("The Standard, London") == "Hyatt")
+        #expect(hotel("citizenM Times Square", brand: "citizenM") == "Marriott")
+        #expect(hotel("The Hoxton, Shoreditch") == "Accor")
+        #expect(hotel("W Barcelona") == "Marriott")
+        #expect(hotel("voco Seoul Gangnam") == "IHG")
+        #expect(hotel("Pullman Paris Tour Eiffel") == "Accor")
+        #expect(hotel("Thompson House Inn") == nil && hotel("Hotel Thompson") == nil && hotel("The W") == nil, "Everyday names only where the chain puts them")
+        #expect(hotel("Thompson Cottage", .vacationRental) == nil)
     }
 
     @Test func everySampleAirlineIsKnown() {

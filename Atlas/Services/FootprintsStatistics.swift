@@ -8,6 +8,26 @@ struct RankedItem: Identifiable, Hashable {
     var value: Double = 0
 }
 
+/// Stays added up by hotel group. Airbnb has its own; anything outside the big groups is Other.
+struct StayGroup: Identifiable, Hashable {
+    static let other = "Other"
+
+    let name: String
+    /// The places in this group, the most nights first.
+    var places: [String] = []
+    var stays = 0
+    var nights = 0
+
+    var id: String { name }
+    var symbol: String {
+        switch name {
+        case TravelService.airbnb.name: StayCategory.airbnb.symbol
+        case Self.other: StayCategory.other.symbol
+        default: StayCategory.hotel.symbol
+        }
+    }
+}
+
 /// Every Footprints number, computed from persisted records. Nothing is hardcoded.
 ///
 /// Counting rules:
@@ -39,7 +59,9 @@ struct FootprintsStats {
     var uniqueStays = 0
     var totalNights = 0
     var stayCities = 0
-    var topBrands: [RankedItem] = []
+    var stayGroups: [StayGroup] = []
+    /// Planned or booked stays, which don't count yet.
+    var plannedStays = 0
     var stayCategories: [RankedItem] = []
 
     var visitCount = 0
@@ -86,9 +108,8 @@ enum FootprintsCalculator {
         var operators: [String: Int] = [:]
         var airports: [String: (String, Int)] = [:]
         var stations: [String: (String, Int)] = [:]
-        var stayPlaces: [UUID: Int] = [:]
+        var countedStays: [Stay] = []
         var stayCityKeys = Set<String>()
-        var brands: [String: Int] = [:]
         var stayCats: [String: Int] = [:]
         var visitPlaces: [UUID: Int] = [:]
         var placeCityKeys = Set<String>(), placeCountryKeys = Set<String>()
@@ -135,15 +156,15 @@ enum FootprintsCalculator {
             }
 
             if permissions.stays {
+                stats.plannedStays += trip.stays.count { ($0.bookingStatus == .planned || $0.bookingStatus == .booked) && inYear($0.checkInDay) }
                 for s in trip.stays where s.isConfirmed {
                     years.insert(s.checkInDay.year)
                     guard inYear(s.checkInDay), let place = s.place else { continue }
                     stats.stayCount += 1
                     stats.totalNights += s.nights
-                    stayPlaces[place.id, default: 0] += 1
+                    countedStays.append(s)
                     stayCityKeys.insert(place.cityKey)
                     stayCats[s.category.title, default: 0] += 1
-                    if let brand = place.brand, !brand.isEmpty { brands[brand, default: 0] += 1 }
                     markCity(place)
                 }
             }
@@ -198,9 +219,9 @@ enum FootprintsCalculator {
         stats.topStations = stations.map { RankedItem(id: $0.key, title: $0.key, subtitle: $0.value.0, count: $0.value.1) }
             .sorted { $0.count == $1.count ? $0.title < $1.title : $0.count > $1.count }
 
-        stats.uniqueStays = stayPlaces.count
+        stats.uniqueStays = Set(countedStays.compactMap(\.place?.id)).count
         stats.stayCities = stayCityKeys.count
-        stats.topBrands = ranked(brands)
+        stats.stayGroups = stayGroups(countedStays)
         stats.stayCategories = ranked(stayCats)
 
         stats.uniquePlaces = visitPlaces.count
@@ -219,6 +240,24 @@ enum FootprintsCalculator {
             .map { RankedItem(id: $0.0.id.uuidString, title: $0.0.name, subtitle: $0.0.locality, count: diningPlaces[$0.0.id]?.1 ?? 1, value: Double($0.1)) }
             .sorted { $0.value == $1.value ? $0.title < $1.title : $0.value > $1.value }
         return stats
+    }
+
+    /// The big groups by number of stays, with Other last however many it holds.
+    private static func stayGroups(_ stays: [Stay]) -> [StayGroup] {
+        let byGroup = Dictionary(grouping: stays) { stay in
+            // The hotel's name decides when no brand was saved with it, as for hotels typed in by hand.
+            stay.place.flatMap { TravelService.hotel(name: $0.name, brand: $0.brand, category: stay.category)?.name } ?? StayGroup.other
+        }
+        return byGroup.map { name, stays in
+            var nights: [String: Int] = [:]
+            for stay in stays { nights[stay.place?.name ?? "", default: 0] += stay.nights }
+            return StayGroup(name: name, places: nights.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map(\.key),
+                             stays: stays.count, nights: nights.values.reduce(0, +))
+        }
+        .sorted {
+            if ($0.name == StayGroup.other) != ($1.name == StayGroup.other) { return $1.name == StayGroup.other }
+            return ($1.stays, $1.nights, $0.name) < ($0.stays, $0.nights, $1.name)
+        }
     }
 
     private static func ranked(_ counts: [String: Int]) -> [RankedItem] {

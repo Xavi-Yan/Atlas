@@ -331,8 +331,15 @@ struct StayStatsSection: View {
             VStack(spacing: 10) {
                 StatTileRow(tiles: [("\(stats.stayCount)", "Stays"), ("\(stats.uniqueStays)", "Unique"),
                                     ("\(stats.totalNights)", "Nights"), ("\(stats.stayCities)", "Cities")])
-                if !stats.topBrands.isEmpty {
-                    RankedList(items: stats.topBrands, limit: 3, unit: { Format.count($0, "stay") })
+                if !stats.stayGroups.isEmpty {
+                    Text("Where You Stayed").sectionLabelStyle().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 6)
+                    StayGroupList(groups: stats.stayGroups)
+                }
+                if stats.plannedStays > 0 {
+                    Text(stats.plannedStays == 1 ? "1 planned stay will appear here once you mark it Stayed."
+                         : "\(stats.plannedStays) planned stays will appear here once you mark them Stayed.")
+                        .font(.caption).foregroundStyle(Palette.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
                 }
                 if !stats.stayCategories.isEmpty {
                     let maxCount = Double(stats.stayCategories.map(\.count).max() ?? 1)
@@ -345,6 +352,36 @@ struct StayStatsSection: View {
                 }
             }
         }
+    }
+}
+
+/// One row for each hotel group, naming the places behind it.
+struct StayGroupList: View {
+    let groups: [StayGroup]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(groups) { group in
+                HStack(spacing: 10) {
+                    Image(systemName: group.symbol).font(.caption).foregroundStyle(Palette.stay).frame(width: 22)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(group.name).font(.atlas(.subheadline))
+                        Text(group.places.joined(separator: ", ")).font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(2)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(Format.count(group.stays, "stay")).font(.subheadline.monospacedDigit())
+                        Text(Format.count(group.nights, "night")).font(.caption.monospacedDigit())
+                    }
+                    .foregroundStyle(Palette.textSecondary)
+                    .fixedSize()
+                }
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .accessibilityElement(children: .combine)
+                if group.id != groups.last?.id { RuleLine().padding(.leading, 46) }
+            }
+        }
+        .cardBackground()
     }
 }
 

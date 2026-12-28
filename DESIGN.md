@@ -46,6 +46,7 @@
 - **One frame, three pages.** Switching tabs changes only the content. The panel keeps its height, and the title, buttons and chips stay in the same places. Opening a friend or a past trip keeps the same frame too.
 - **Scroll to expand.** Dragging up anywhere on the panel raises it before its content scrolls. Dragging down at the top of the content lowers it. A quick flick moves one height at a time.
 - **A short trip header.** The name, one line for dates and cities, three round buttons and the filters. The year appears only when it isn't obvious. Choosing a city moves only the map, so the cities are in the map's own button, with Whole Trip and With Flights.
+- **Lists that add up.** Footprints groups stays by the big hotel groups, Airbnb and Other, so every stay is in the list and the rows add up to the totals. Planned stays are mentioned but not counted.
 - **Panel heights.**
   - *Compact*: the header only, so the whole map is visible.
   - *Medium*: the default.
