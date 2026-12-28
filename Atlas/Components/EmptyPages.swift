@@ -5,12 +5,11 @@ import SwiftUI
 // drawing, a headline, a line of text, and one hint about what to do next.
 
 enum EmptyTab: CaseIterable {
-    case trip, friends, memories, footprints
+    case trip, memories, footprints
 
     var headline: String {
         switch self {
         case .trip: "Your suitcase left without you"
-        case .friends: "Here be no friends"
         case .memories: "Pics or it didn't happen"
         case .footprints: "Couch to fridge doesn't count"
         }
@@ -19,7 +18,6 @@ enum EmptyTab: CaseIterable {
     var message: String {
         switch self {
         case .trip: "It's halfway across the Atlantic by now. Plan a trip and you might still catch it."
-        case .friends: "Just a sea monster, and it never shares its plans. Trips your friends share will show up here."
         case .memories: "Add photos from a trip and they'll wash up here, already sorted by day and place."
         case .footprints: "Mark a real trip as done, and the countries and cities you saw get inked onto this map."
         }
@@ -29,7 +27,6 @@ enum EmptyTab: CaseIterable {
     var drawing: String {
         switch self {
         case .trip: "Drawing: a suitcase sailing away with a question mark on its sail"
-        case .friends: "Drawing: a sea monster, looking unimpressed"
         case .memories: "Drawing: a photo drifting at sea in a bottle"
         case .footprints: "Drawing: a tiny island with a palm tree, and footprints from a couch to a fridge"
         }
@@ -155,7 +152,6 @@ private struct EmptyDrawing: View {
                 let sea = waves(from: -margin, to: Self.size.width + margin, y: 105, time)
                 switch tab {
                 case .trip: drawSuitcase(aboveWater(context, sea), time)
-                case .friends: drawMonster(aboveWater(context, sea), time)
                 case .memories: drawBottle(aboveWater(context, sea), time)
                 case .footprints: break
                 }
@@ -263,71 +259,6 @@ private struct EmptyDrawing: View {
         photo.stroke(Path(picture), with: ink, lineWidth: 0.8)
         // A glint on the glass.
         bottle.stroke(Path { $0.move(to: CGPoint(x: 8, y: -15)); $0.addLine(to: CGPoint(x: 24, y: -14)) }, with: .color(Palette.card), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-    }
-
-    // MARK: Friends
-
-    private func drawMonster(_ context: GraphicsContext, _ time: Double) {
-        let skin = Palette.train
-        func bob(_ i: Double) -> CGFloat { 3 * sin(time * 1.5 - i * 0.9) }
-        func limb(_ path: Path, _ width: CGFloat) {
-            context.stroke(path, with: ink, style: StrokeStyle(lineWidth: width + 3, lineCap: .round))
-            context.stroke(path, with: .color(skin), style: StrokeStyle(lineWidth: width, lineCap: .round))
-        }
-
-        // Tail first, so the body overlaps it.
-        var tail = Path()
-        tail.move(to: CGPoint(x: 164, y: 108 + bob(4)))
-        tail.addQuadCurve(to: CGPoint(x: 180, y: 74 + bob(4)), control: CGPoint(x: 178, y: 98 + bob(4)))
-        limb(tail, 6)
-        var fin = Path()
-        let tip = CGPoint(x: 180, y: 76 + bob(4))
-        fin.move(to: tip)
-        fin.addQuadCurve(to: CGPoint(x: tip.x - 14, y: tip.y - 14), control: CGPoint(x: tip.x - 10, y: tip.y - 2))
-        fin.addQuadCurve(to: CGPoint(x: tip.x, y: tip.y - 9), control: CGPoint(x: tip.x - 5, y: tip.y - 13))
-        fin.addQuadCurve(to: CGPoint(x: tip.x + 9, y: tip.y - 17), control: CGPoint(x: tip.x + 3, y: tip.y - 14))
-        fin.addQuadCurve(to: tip, control: CGPoint(x: tip.x + 9, y: tip.y - 4))
-        outlined(context, fin, fill: skin)
-
-        for (i, hump) in [(x: 138.0, r: 14.0, w: 11.0), (x: 98.0, r: 19.0, w: 15.0)].enumerated() {
-            let y = 108 + bob(Double(3 - i))
-            var arc = Path()
-            arc.move(to: CGPoint(x: hump.x - hump.r, y: y))
-            arc.addCurve(to: CGPoint(x: hump.x + hump.r, y: y), control1: CGPoint(x: hump.x - hump.r, y: y - hump.r * 2),
-                         control2: CGPoint(x: hump.x + hump.r, y: y - hump.r * 2))
-            limb(arc, hump.w)
-        }
-
-        let head = CGPoint(x: 38, y: 40 + bob(0))
-        var neck = Path()
-        neck.move(to: CGPoint(x: 62, y: 112))
-        neck.addCurve(to: CGPoint(x: head.x + 5, y: head.y), control1: CGPoint(x: 70, y: 66), control2: CGPoint(x: 62, y: head.y - 8))
-        limb(neck, 16)
-        for x: CGFloat in [-2, 7] {
-            var horn = Path()
-            horn.move(to: CGPoint(x: head.x + x, y: head.y - 11))
-            horn.addQuadCurve(to: CGPoint(x: head.x + x + 9, y: head.y - 25), control: CGPoint(x: head.x + x + 1, y: head.y - 20))
-            horn.addQuadCurve(to: CGPoint(x: head.x + x + 7, y: head.y - 11), control: CGPoint(x: head.x + x + 9, y: head.y - 17))
-            horn.closeSubpath()
-            outlined(context, horn, fill: Palette.card, line: 1.3)
-        }
-        let snout = Path(roundedRect: CGRect(x: head.x - 30, y: head.y - 7, width: 38, height: 19), cornerRadius: 9)
-        outlined(context, snout.union(Path(ellipseIn: CGRect(x: head.x - 12, y: head.y - 15, width: 28, height: 27))), fill: skin)
-        // Half-closed eye and a flat mouth: it has seen many travelers.
-        let eye = CGRect(x: head.x - 6, y: head.y - 9, width: 11, height: 11)
-        // The same light eye in both appearances; paper is dark in dark mode.
-        context.fill(Path(ellipseIn: eye), with: .color(Color(red: 0.99, green: 0.97, blue: 0.93)))
-        let glance = 1.6 * sin(time * 0.5)
-        context.fill(Path(ellipseIn: CGRect(x: eye.midX - 2.5 + glance, y: eye.midY - 0.5, width: 5, height: 5)), with: .color(Color(red: 0.12, green: 0.14, blue: 0.12)))
-        var lid = Path()
-        lid.addArc(center: CGPoint(x: eye.midX, y: eye.midY), radius: 5.7, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
-        lid.closeSubpath()
-        outlined(context, lid, fill: skin, line: 1.3)
-        var mouth = Path()
-        mouth.move(to: CGPoint(x: head.x - 27, y: head.y + 5)); mouth.addLine(to: CGPoint(x: head.x - 10, y: head.y + 6))
-        context.stroke(mouth, with: ink, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-        context.fill(Path(ellipseIn: CGRect(x: head.x - 26, y: head.y - 3, width: 2.6, height: 2.6)), with: ink)
-
     }
 
     // MARK: Footprints

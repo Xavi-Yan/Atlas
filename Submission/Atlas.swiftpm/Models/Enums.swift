@@ -305,24 +305,3 @@ nonisolated enum RouteSource: String, CaseIterable, Codable, Sendable {
 
     var isExact: Bool { self == .recorded || self == .provider }
 }
-
-/// What a friend chose to share with you (or what you share with a friend).
-nonisolated struct SharingPermissions: Codable, Hashable, Sendable {
-    var itinerary = true
-    var stays = true          // city-level only; addresses and references are never shared
-    var places = true
-    var dining = true
-    var memories = false      // text only; personal photos are never shared
-
-    static let none = SharingPermissions(itinerary: false, stays: false, places: false, dining: false, memories: false)
-    static let all = SharingPermissions(itinerary: true, stays: true, places: true, dining: true, memories: true)
-
-    func allows(_ category: EventCategory) -> Bool {
-        switch category {
-        case .transport: itinerary
-        case .stay: stays
-        case .place: places
-        case .dining: dining
-        }
-    }
-}

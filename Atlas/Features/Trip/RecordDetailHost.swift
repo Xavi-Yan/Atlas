@@ -30,8 +30,6 @@ extension MemoryAttachment {
 struct RecordDetailHost: View {
     let ref: ItineraryRef
     let trip: Trip
-    let isReadOnly: Bool
-    let permissions: SharingPermissions?
     let bottomInset: CGFloat
     let onBack: () -> Void
     let onEdit: () -> Void
@@ -44,12 +42,10 @@ struct RecordDetailHost: View {
         VStack(spacing: 0) {
             SheetDetailBar(title: title, onBack: onBack) {
                 Button("Show on Map", systemImage: "scope", action: onFocus)
-                if !isReadOnly {
-                    Button("Edit", systemImage: "pencil", action: onEdit)
-                    Button("Add Memory", systemImage: "photo.on.rectangle") { onAddMemory(attachment) }
-                    Divider()
-                    Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
-                }
+                Button("Edit", systemImage: "pencil", action: onEdit)
+                Button("Add Memory", systemImage: "photo.on.rectangle") { onAddMemory(attachment) }
+                Divider()
+                Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
             }
             ScrollView {
                 detail
@@ -63,8 +59,7 @@ struct RecordDetailHost: View {
     }
 
     private var memoryContext: MemoryContext {
-        MemoryContext(isReadOnly: isReadOnly, showsMemories: permissions?.memories ?? true, showsPhotos: permissions == nil,
-                      onAdd: { onAddMemory(attachment) }, onOpen: onOpenMemory)
+        MemoryContext(onAdd: { onAddMemory(attachment) }, onOpen: onOpenMemory)
     }
 
     private var attachment: MemoryAttachment {
@@ -90,19 +85,19 @@ struct RecordDetailHost: View {
         switch ref {
         case .journey(let id):
             if let j = trip.journeys.first(where: { $0.id == id }) {
-                JourneyDetailView(journey: j, isShared: permissions != nil, memories: memoryContext)
+                JourneyDetailView(journey: j, memories: memoryContext)
             } else { missing }
         case .stay(let id):
             if let s = trip.stays.first(where: { $0.id == id }) {
-                StayDetailView(stay: s, isShared: permissions != nil, memories: memoryContext)
+                StayDetailView(stay: s, memories: memoryContext)
             } else { missing }
         case .visit(let id):
             if let v = trip.visits.first(where: { $0.id == id }) {
-                VisitDetailView(visit: v, isShared: permissions != nil, memories: memoryContext)
+                VisitDetailView(visit: v, memories: memoryContext)
             } else { missing }
         case .dining(let id):
             if let d = trip.diningVisits.first(where: { $0.id == id }) {
-                DiningDetailView(dining: d, isShared: permissions != nil, memories: memoryContext)
+                DiningDetailView(dining: d, memories: memoryContext)
             } else { missing }
         }
     }
@@ -115,9 +110,6 @@ struct RecordDetailHost: View {
 
 /// What a detail page needs to show and add memories.
 struct MemoryContext {
-    var isReadOnly: Bool
-    var showsMemories: Bool
-    var showsPhotos: Bool
     var onAdd: () -> Void
     var onOpen: (Memory) -> Void
 }
@@ -128,36 +120,34 @@ struct MemoriesSection: View {
     let context: MemoryContext
 
     var body: some View {
-        if context.showsMemories && (!memories.isEmpty || !context.isReadOnly) {
-            DetailSection(title: "Memories", trailing: context.isReadOnly ? nil : AnyView(
-                Button("Add", systemImage: "plus", action: context.onAdd).font(.subheadline.weight(.semibold)).foregroundStyle(.tint).labelStyle(.titleAndIcon))) {
-                if memories.isEmpty {
-                    Button(action: context.onAdd) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "photo.badge.plus").font(.title2).foregroundStyle(Palette.accent)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Add a memory").font(.atlas(.subheadline))
-                                Text("A note, a photo, a moment worth keeping.").font(.caption).foregroundStyle(Palette.textSecondary)
-                            }
-                            Spacer()
+        DetailSection(title: "Memories", trailing: AnyView(
+            Button("Add", systemImage: "plus", action: context.onAdd).font(.subheadline.weight(.semibold)).foregroundStyle(.tint).labelStyle(.titleAndIcon))) {
+            if memories.isEmpty {
+                Button(action: context.onAdd) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "photo.badge.plus").font(.title2).foregroundStyle(Palette.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Add a memory").font(.atlas(.subheadline))
+                            Text("A note, a photo, a moment worth keeping.").font(.caption).foregroundStyle(Palette.textSecondary)
                         }
-                        .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
-                        .cardBackground()
+                        Spacer()
                     }
-                    .buttonStyle(.plain)
-                } else {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 10) {
-                            ForEach(MemoryLibrary.ordered(memories)) { memory in
-                                Button { context.onOpen(memory) } label: {
-                                    MemoryCard(memory: memory, showsPhotos: context.showsPhotos)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    .scrollIndicators(.hidden)
+                    .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
+                    .cardBackground()
                 }
+                .buttonStyle(.plain)
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach(MemoryLibrary.ordered(memories)) { memory in
+                            Button { context.onOpen(memory) } label: {
+                                MemoryCard(memory: memory)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
             }
         }
     }
@@ -169,7 +159,6 @@ struct StatusPickerCard<Value: Hashable & Identifiable>: View {
     let options: [Value]
     let label: (Value) -> String
     @Binding var selection: Value
-    var isReadOnly = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -178,7 +167,6 @@ struct StatusPickerCard<Value: Hashable & Identifiable>: View {
                 ForEach(options) { option in Text(label(option)).tag(option) }
             }
             .pickerStyle(.segmented)
-            .disabled(isReadOnly)
             .sensoryFeedback(.selection, trigger: selection)
         }
     }

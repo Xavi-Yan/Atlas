@@ -15,7 +15,6 @@ What Apple's Swift Student Challenge pages said when this was written (December 
   4. Back on **Trip**, tap **1 thing to check**: Osaka has no hotel. Tap **Add Stay**, **Paste Confirmation**, **Try a Sample**, **Read Message**, **Use These**. The booking starts a day late, so tap **Change check-in to May 25** and save.
   5. Open **Footprints** for the world map and statistics of past trips.
   6. Open **Memories**, then the **Pacific Coast Highway** album, and swipe through it full screen.
-  7. Open **Friends** to see privacy-first sharing.
 - **English only.** All UI and docs are in English.
 
 ### Building the submission (done)
@@ -43,7 +42,7 @@ Re-run the script after any code change. Unit tests stay in the Xcode project, b
 - Have a **fluent Japanese speaker check** `staff_phrases.json`, then put their name in `checkedBy`. The wording is a draft.
 - Try **Plans Changed** and **Paste Confirmation** on a real iPhone or iPad with Apple Intelligence on. Both work with the real model in the iPhone 17 simulator.
 - Paste a few **real hotel confirmations**. Every message tested so far was made up.
-- Time the demo path. With step 4 it may be longer than three minutes; step 6 or 7 can go.
+- Time the demo path. With step 4 it may be longer than three minutes; step 6 can go.
 
 ## Toward an all-in-one travel app
 
@@ -77,7 +76,7 @@ Re-run the script after any code change. Unit tests stay in the Xcode project, b
   - Live Activities and widgets for the next journey and today's plan.
   - iPad layout: a sidebar plus the map, with the itinerary as an inspector.
 - **Sharing**
-  - Real sharing with friends (CloudKit shared zones), keeping the same per-category permissions.
+  - Friends: trips really shared through CloudKit, with a choice of what each friend sees. An early version with fictional friends was removed because nothing was sent; it is kept under the tag `with-friends`.
 - **Footprints**
   - Year-in-review summary cards, and exporting Footprints as an image.
 - **Accessibility**

@@ -28,7 +28,7 @@ struct StreetMapTests {
                 #expect(map.source(for: k) == k, "\(place.name), \(place.city)")
             }
         }
-        #expect(checked.count > 100)
+        #expect(checked.count > 90)
     }
 
     @Test("Sample drives and trains follow real roads and tracks from start to finish")
@@ -36,7 +36,7 @@ struct StreetMapTests {
         let container = try Fixture.container()
         SampleDataSeeder.seed(context: container.mainContext, today: Fixture.day("2026-12-16"))
         let journeys = try container.mainContext.fetch(FetchDescriptor<Journey>()).filter { $0.mode == .drive || $0.mode == .train }
-        #expect(journeys.count == 12)
+        #expect(journeys.count == 8)
         for j in journeys {
             let route = j.storedRoute
             #expect(route.count > 30, "\(j.title)")

@@ -199,21 +199,6 @@ struct MapControlLabel: View {
     }
 }
 
-/// Avatar for friends.
-struct FriendAvatar: View {
-    let friend: FriendProfile
-    var size: CGFloat = 36
-
-    var body: some View {
-        Text(friend.initials)
-            .font(.system(size: size * 0.38, weight: .semibold, design: .serif))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(Palette.friend(friend.colorIndex), in: .circle)
-            .accessibilityHidden(true)
-    }
-}
-
 /// Large route header used by every transport detail: "IAH ——✈︎—— NRT".
 struct RouteHeader: View {
     let originCode: String

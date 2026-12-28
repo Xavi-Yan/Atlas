@@ -211,25 +211,11 @@ struct FootprintsTests {
         #expect(only2026.completedTrips.map(\.name) == ["A"])
     }
 
-    @Test func friendTripsRespectSharingPermissions() throws {
-        let context = ModelContext(try Fixture.container())
-        let friend = FriendProfile(name: "F", handle: "@f", homeCity: "X", colorIndex: 0)
-        context.insert(friend)
-        let trip = Fixture.trip("Theirs", "2027-04-01", "2027-04-03", in: context)
-        trip.owner = friend
-        var permissions = SharingPermissions.all
-        permissions.dining = false
-        trip.sharedPermissions = permissions
-        let r = Fixture.place("R", kind: .restaurant, city: "Lisbon", cc: "PT", tz: "Europe/Lisbon", in: context)
-        let d = DiningVisit(place: r, day: trip.startDay, status: .visited); context.insert(d); d.trip = trip
-        #expect(FootprintsCalculator.compute(trips: [trip], today: today).diningCount == 0)
-    }
-
     @Test func sampleDataStatisticsAreConsistent() throws {
         let context = ModelContext(try Fixture.container())
         let defaults = UserDefaults(suiteName: "atlas.tests.footprints.\(UUID().uuidString)")!
         SampleDataSeeder.seedIfNeeded(context: context, today: today, defaults: defaults)
-        let mine = try context.fetch(FetchDescriptor<Trip>()).filter(\.isMine)
+        let mine = try context.fetch(FetchDescriptor<Trip>())
         let stats = FootprintsCalculator.compute(trips: mine, today: today)
         #expect(stats.countryCount >= 4)
         #expect(stats.diningCount >= 2)

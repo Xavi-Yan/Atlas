@@ -149,7 +149,7 @@ struct CountryGuideTests {
     @Test func everySampleTripOfYoursHasItsGuide() throws {
         let container = try Fixture.container()
         SampleDataSeeder.seed(context: container.mainContext, today: .today())
-        for trip in try container.mainContext.fetch(FetchDescriptor<Trip>()) where trip.isMine {
+        for trip in try container.mainContext.fetch(FetchDescriptor<Trip>()) {
             #expect(!trip.visitedCountryCodes.isEmpty)
             for code in trip.visitedCountryCodes { #expect(book.country(code) != nil, "\(trip.name) \(code)") }
             if trip.sampleKey == "japan" { #expect(trip.visitedCountryCodes == ["JP"], "The airport at home isn't visited") }

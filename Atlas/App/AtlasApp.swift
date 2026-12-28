@@ -26,6 +26,7 @@ struct AtlasApp: App {
         if !arguments.contains("-AtlasNoSampleData") {
             SampleDataSeeder.seedIfNeeded(context: container.mainContext, defaults: defaults)
         }
+        AtlasSchema.removeFriends(from: container.mainContext)
         WalletStore.shared.removeOrphans(in: container.mainContext)
         UNUserNotificationCenter.current().delegate = ReminderCenter.shared
         self.container = container
@@ -60,14 +61,13 @@ struct AtlasApp: App {
 /// App-wide navigation and selection state.
 @Observable
 final class AppState {
-    enum TabID: Hashable { case trip, friends, memories, add, footprints }
+    enum TabID: Hashable { case trip, memories, add, footprints }
 
     var selectedTab: TabID = .trip
     var isCreatingTrip = false
     var storeError: String?
     var today = DayKey.today()
-    /// Pages opened inside the Friends, Memories and Footprints tabs.
-    var friendsPath: [FriendsRoute] = []
+    /// Pages opened inside the Memories and Footprints tabs.
     var memoriesPath: [MemoriesRoute] = []
     var footprintsPath: [FootprintsRoute] = []
 

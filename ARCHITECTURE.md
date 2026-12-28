@@ -5,13 +5,13 @@ Atlas is a single-target SwiftUI app (iOS 26+, Swift 6, default `MainActor` isol
 ```
 Atlas/
   App/            AtlasApp (container, seeding, AppState), RootTabView (3 tabs + detached Add Trip button)
-  Models/         SwiftData @Models + value types (DayKey, enums, geo types)
+  Models/         SwiftData @Models, AtlasSchema + value types (DayKey, enums, geo types)
   Persistence/    SampleDataSeeder (versioned, idempotent)
   Services/       Pure logic: TripSelector, ItineraryBuilder, FootprintsCalculator,
                   PlaceCatalog/PlaceResolver, Geo, Formatters
   Components/     Design tokens, MapPanel (shared page layout), shared views, form helpers
   Features/       Map, Trip, CreateTrip, Transportation, Stays, Places, Dining,
-                  Memories, Footprints, Friends
+                  Memories, Footprints
   Resources/      world.atlasmap + streets.atlasmap (offline maps), catalog.json, asset catalog
 AtlasTests/       Swift Testing suites (90 tests; 3 need Apple Intelligence)
 Tools/            Data, icon and .swiftpm generators (not shipped)
@@ -24,14 +24,14 @@ Views are thin. Every rule that matters, such as which trip to show, how the iti
 
 | Entity | Purpose | Key relationships |
 |---|---|---|
-| `Trip` | The organizing unit. Holds name, date-only range, purpose and destinations (JSON). | cascade → `journeys`, `stays`, `visits`, `diningVisits`, `memories`, `participants`; `owner: FriendProfile?` (nil = mine) |
+| `Trip` | The organizing unit. Holds name, date-only range, purpose and destinations (JSON). | cascade → `journeys`, `stays`, `visits`, `diningVisits`, `memories`, `documents`, `listItems` |
 | `Journey` | One transport segment of any mode | `origin`/`destination: Place`; cascade → `memories` |
 | `Stay` | One accommodation record. Check-in and check-out rows are *derived* from it. | `place: Place`; cascade → `memories` |
 | `Visit` | One visit to an attraction | `place: Place` |
 | `DiningVisit` | A first-class restaurant experience: rating, dishes, price, party size | `place: Place` |
 | `Place` | A reusable geographic identity (airport, station, hotel, restaurant…) | nullify inverses from journeys, stays, visits and dining |
 | `Memory` / `MediaAsset` | A memory attached to a trip and optionally to one record. An empty `dayKey` means its photos have no date. Photos use `.externalStorage`. | cascade → `media` |
-| `FriendProfile` / `TripParticipant` | Fictional local friends and per-trip sharing permissions | cascade → their trips |
+| `FriendProfile` / `TripParticipant` | Not used any more. An earlier version had fictional friends; the types stay so its saved files still open and `AtlasSchema.removeFriends` can delete those friends and their trips at launch | cascade → their trips |
 
 Conventions:
 
@@ -60,7 +60,6 @@ Lifecycle depends only on dates. It never depends on the status of individual re
 - **Grouping.** Rows are grouped by local `DayKey`, and every trip day is included, even empty ones.
 - **Day titles.** Each day is titled "Travel Day", with the city you sleep in, or with the dominant city.
 - **Filters.** Filters hide rows but never change day titles.
-- **Sharing.** `SharingPermissions` hides whole categories for friends' trips.
 
 ### Memories (`MemoryLibrary`, `PhotoSorter`, `PhotoImport`, `PhotoStore`)
 
@@ -82,7 +81,6 @@ Lifecycle depends only on dates. It never depends on the status of individual re
   - Countries are counted from the union of all confirmed records.
 - **Connections.** If the next journey leaves the same city within 24 h, and there is no stay, visit or meal there, the arrival is a *transit stop*, not a visited city. For example, Frankfurt on the way to Athens.
 - **Return home.** The final arrival back in the trip's starting city is not counted as a visit.
-- **Friends' trips.** These respect what the friend chose to share.
 
 ### Offline map (`Features/Map`)
 
@@ -176,12 +174,12 @@ A late-arrival time saved with a stay is also used by Plans Changed: if the new 
 
 ### Shared map-and-panel layout (`Components/MapPanel.swift`)
 
-Trip, Friends and Footprints are all built on `MapPanelScreen`: a full-screen map with a draggable panel in front. Each page supplies only its map content, map buttons, callout and panel content.
+Trip, Memories and Footprints are all built on `MapPanelScreen`: a full-screen map with a draggable panel in front. Each page supplies only its map content, map buttons, callout and panel content.
 
 - **One panel position.** `RootTabView` owns a single `SheetState` and shares it through the environment, so the panel keeps its size and place when switching tabs. Each page keeps its own `MapController`, so every map remembers where it was left.
 - **Why a custom panel.** It has three heights (compact, medium, large) and replaces `.sheet`, so the tab bar stays visible and the map stays interactive behind it. If the system cancels a drag, the panel still snaps to a height. The grabber is an accessibility-adjustable control.
 - **Scrolling moves the panel first.** The header drags the panel directly. Scrolling content does it through `movesPanelWhenScrolled()` (`Components/PanelScrollLink.swift`): dragging up raises the panel and then scrolls the content, and dragging down returns the content to its top and then lowers the panel, all in one gesture. SwiftUI can't hand a drag over between two views, so this small UIKit bridge listens to the scroll view's own pan gesture. The rules themselves are in `SheetState` and are unit-tested.
-- **Pages inside a tab.** `PanelStack` opens a friend or a past trip on top of the tab's first page with a cross-fade, so the panel doesn't move. The back button, a swipe from the left edge, or tapping the current tab again goes back. The open pages are stored in `AppState.friendsPath` and `footprintsPath`.
+- **Pages inside a tab.** `PanelStack` opens an album or a past trip on top of the tab's first page with a cross-fade, so the panel doesn't move. The back button, a swipe from the left edge, or tapping the current tab again goes back. The open pages are stored in `AppState.memoriesPath` and `footprintsPath`.
 - **Performance.** Only small wrapper views read the live panel height, so dragging doesn't redraw the map.
 
 ### Search (`PlaceCatalog`)
@@ -235,4 +233,4 @@ A large-print card for station, airport, pier and hotel staff, made from a saved
 
 ## App lifecycle
 
-`AtlasApp` builds the `ModelContainer`. If the on-disk store fails to open, it falls back to an in-memory store and shows a non-blocking error instead of crashing. On launch it runs `SampleDataSeeder.seedIfNeeded`. Seeding is guarded both by a dataset version in `UserDefaults` and by checking for existing `isSample` trips, so it can never duplicate data. The upcoming trips start on a fixed date (`SampleDataSeeder.japanStart`), so every judge sees the same trip still ahead; past trips and friends' trips are relative to the first launch.
+`AtlasApp` builds the `ModelContainer`. If the on-disk store fails to open, it falls back to an in-memory store and shows a non-blocking error instead of crashing. On launch it runs `SampleDataSeeder.seedIfNeeded`. Seeding is guarded both by a dataset version in `UserDefaults` and by checking for existing `isSample` trips, so it can never duplicate data. The upcoming trips start on a fixed date (`SampleDataSeeder.japanStart`), so every judge sees the same trip still ahead; past trips are relative to the first launch.

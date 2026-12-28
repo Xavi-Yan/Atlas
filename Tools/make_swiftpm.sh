@@ -84,4 +84,4 @@ SWIFT
 (cd "$OUT_DIR" && ditto -c -k --keepParent --norsrc Atlas.swiftpm Atlas.zip)
 
 echo "Wrote $PKG"
-echo "Wrote $OUT_DIR/Atlas.zip ($(du -h "$OUT_DIR/Atlas.zip" | cut -f1))"
+echo "Wrote $OUT_DIR/Atlas.zip ($(($(wc -c < "$OUT_DIR/Atlas.zip") / 1000000)) MB)"

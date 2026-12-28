@@ -2,7 +2,7 @@ import SwiftUI
 
 enum SheetDetent: CaseIterable { case compact, medium, large }
 
-/// Height of the content panel. One instance is shared by Trip, Friends and Footprints, so the
+/// Height of the content panel. One instance is shared by Trip, Memories and Footprints, so the
 /// panel keeps its size and position when the user switches tabs. A custom panel is used (instead
 /// of a presented sheet with detents) because the tab bar must stay visible underneath it.
 @Observable
@@ -508,34 +508,24 @@ struct PanelChipRow<Content: View>: View {
 }
 
 /// A choice in a row, underlined when selected, like the index tabs of a book.
-struct PanelChip<Leading: View>: View {
+struct PanelChip: View {
     let title: String
     let isSelected: Bool
     let action: () -> Void
-    @ViewBuilder var leading: Leading
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                leading
-                Text(title).font(.footnote.weight(isSelected ? .bold : .medium))
-            }
-            .padding(.vertical, 7)
-            .foregroundStyle(isSelected ? Palette.text : Palette.textSecondary)
-            .overlay(alignment: .bottom) {
-                Capsule().fill(.tint).frame(height: 2).opacity(isSelected ? 1 : 0)
-            }
-            .contentShape(.rect.inset(by: -8))
+            Text(title).font(.footnote.weight(isSelected ? .bold : .medium))
+                .padding(.vertical, 7)
+                .foregroundStyle(isSelected ? Palette.text : Palette.textSecondary)
+                .overlay(alignment: .bottom) {
+                    Capsule().fill(.tint).frame(height: 2).opacity(isSelected ? 1 : 0)
+                }
+                .contentShape(.rect.inset(by: -8))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-extension PanelChip where Leading == EmptyView {
-    init(title: String, isSelected: Bool, action: @escaping () -> Void) {
-        self.init(title: title, isSelected: isSelected, action: action) { EmptyView() }
     }
 }
 

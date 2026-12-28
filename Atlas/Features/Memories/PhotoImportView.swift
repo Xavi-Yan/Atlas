@@ -83,7 +83,7 @@ struct PhotoImportView: View {
             Text(trip.name).font(.atlas(.title2, .bold))
             Text("Pick up to \(Self.limit) photos. Atlas reads when and where each was taken, and puts it with the right day and place.")
             picker("Choose Photos").buttonStyle(.atlasProminent)
-            Label("Photos stay on this device and are never shared with friends.", systemImage: "lock").font(.footnote).foregroundStyle(Palette.textSecondary)
+            Label("Photos stay on this device unless you share them.", systemImage: "lock").font(.footnote).foregroundStyle(Palette.textSecondary)
             if unreadable > 0 || skipped > 0 { problems }
         }
         .padding(.top, 12)

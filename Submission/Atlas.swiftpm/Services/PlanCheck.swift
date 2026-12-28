@@ -368,8 +368,8 @@ extension Trip {
             })
     }
 
-    /// Your own current and upcoming trips are checked; finished and friends' trips never are.
-    func isCheckable(today: DayKey) -> Bool { isMine && lifecycle(today: today) != .past }
+    /// Current and upcoming trips are checked; finished ones never are.
+    func isCheckable(today: DayKey) -> Bool { lifecycle(today: today) != .past }
 
     func planWarnings(today: DayKey) -> [PlanWarning] {
         guard isCheckable(today: today) else { return [] }

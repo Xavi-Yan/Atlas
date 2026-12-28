@@ -6,10 +6,6 @@ enum TripScreenMode {
     case home(TripSelection)
     /// The user's own trip opened from elsewhere (Footprints, creation).
     case pushed
-    /// A friend's shared trip: read-only and privacy-filtered.
-    case shared(FriendProfile)
-
-    var isReadOnly: Bool { if case .shared = self { return true } else { return false } }
 }
 
 enum EditorRequest: Identifiable {
@@ -17,7 +13,6 @@ enum EditorRequest: Identifiable {
     case addStay(PlanWarning.Nights)
     case edit(ItineraryRef)
     case editTrip
-    case share
     case memory(MemoryAttachment)
     case photos
 
@@ -27,7 +22,6 @@ enum EditorRequest: Identifiable {
         case .addStay(let n): "addStay-\(n.checkIn)"
         case .edit(let r): "edit-\(r)"
         case .editTrip: "editTrip"
-        case .share: "share"
         case .memory(let a): "memory-\(a)"
         case .photos: "photos"
         }
@@ -61,8 +55,6 @@ struct TripOverviewScreen: View {
     @State private var detailRef: ItineraryRef?
     @State private var editor: EditorRequest?
     @State private var staffRequest: StaffCardRequest?
-    /// A friend's memory, in words.
-    @State private var memoryToRead: Memory?
     @State private var viewer: MemoryViewerRequest?
     @State private var pendingDelete: ItineraryRef?
     @State private var confirmTripDelete = false
@@ -84,13 +76,8 @@ struct TripOverviewScreen: View {
         _selection = State(initialValue: initialItem.map(MapTarget.item))
     }
 
-    private var permissions: SharingPermissions? {
-        if case .shared = mode { return trip.sharedPermissions }
-        return nil
-    }
-
     var body: some View {
-        let content = MapContentBuilder.content(for: trip, filter: filter, permissions: permissions)
+        let content = MapContentBuilder.content(for: trip, filter: filter)
         MapPanelScreen(map: map, onReady: positionCamera) {
             AtlasMapView(controller: map, content: content, selection: selection, onSelect: selectFromMap)
         } controls: {
@@ -115,7 +102,6 @@ struct TripOverviewScreen: View {
                 if let ref { focusAfterSave(ref) }
             }
         }
-        .sheet(item: $memoryToRead) { SharedMemoryView(memory: $0) }
         .fullScreenCover(item: $viewer) { MemoryViewer(request: $0) }
         .sheet(isPresented: $showingPicker) {
             TripPickerView()
@@ -156,8 +142,7 @@ struct TripOverviewScreen: View {
     private func panelContent(bottomInset: CGFloat) -> some View {
         VStack(spacing: 0) {
             if let ref = detailRef {
-                RecordDetailHost(ref: ref, trip: trip, isReadOnly: mode.isReadOnly, permissions: permissions,
-                                 bottomInset: bottomInset,
+                RecordDetailHost(ref: ref, trip: trip, bottomInset: bottomInset,
                                  onBack: closeDetail,
                                  onEdit: { editor = .edit(ref) },
                                  onDelete: { pendingDelete = ref },
@@ -169,16 +154,14 @@ struct TripOverviewScreen: View {
             } else {
                 ItinerarySheetRoot(
                     trip: trip,
-                    days: ItineraryBuilder.build(trip: trip, filter: filter, permissions: permissions, today: app.today),
+                    days: ItineraryBuilder.build(trip: trip, filter: filter, today: app.today),
                     header: headerInfo,
                     filter: $filter,
                     selection: selection,
-                    isReadOnly: mode.isReadOnly,
-                    permissions: permissions,
                     bottomInset: bottomInset,
-                    duePlans: mode.isReadOnly ? 0 : duePlanCount,
-                    staffRefs: mode.isReadOnly ? [] : staffRefs,
-                    warnings: mode.isReadOnly ? [] : trip.planWarnings(today: app.today).filter { !trip.hiddenWarnings.contains($0.id) },
+                    duePlans: duePlanCount,
+                    staffRefs: staffRefs,
+                    warnings: trip.planWarnings(today: app.today).filter { !trip.hiddenWarnings.contains($0.id) },
                     onReviewWarnings: { showingCheck = true },
                     onOpenKit: { kitPage = $0 },
                     showsPicker: { if case .home = mode { return true } else { return false } }(),
@@ -200,38 +183,20 @@ struct TripOverviewScreen: View {
 
     @ViewBuilder
     private var tripMenu: some View {
-        if case .shared(let friend) = mode {
-            Section("Shared by \(friend.name)") {
-                Label(sharingSummary, systemImage: "lock.fill")
-            }
-        } else {
-            Button("Edit Trip", systemImage: "pencil") { editor = .editTrip }
-            if trip.isCheckable(today: app.today) {
-                Button("Check My Plan", systemImage: "checkmark.circle") { showingCheck = true }
-            }
-            Button("Add Photos", systemImage: "photo.badge.plus") { editor = .photos }
-            Button("Write a Note", systemImage: "square.and.pencil") { editor = .memory(.trip) }
-            Button("Share with Friends", systemImage: "person.2") { editor = .share }
-            Divider()
-            Button("Delete Trip", systemImage: "trash", role: .destructive) { confirmTripDelete = true }
+        Button("Edit Trip", systemImage: "pencil") { editor = .editTrip }
+        if trip.isCheckable(today: app.today) {
+            Button("Check My Plan", systemImage: "checkmark.circle") { showingCheck = true }
         }
-    }
-
-    private var sharingSummary: String {
-        let p = trip.sharedPermissions
-        var parts: [String] = []
-        if p.itinerary { parts.append("journeys") }
-        if p.stays { parts.append("stay cities") }
-        if p.places { parts.append("places") }
-        if p.dining { parts.append("dining") }
-        if p.memories { parts.append("memories") }
-        return parts.isEmpty ? "Nothing shared" : "Sharing " + parts.joined(separator: ", ")
+        Button("Add Photos", systemImage: "photo.badge.plus") { editor = .photos }
+        Button("Write a Note", systemImage: "square.and.pencil") { editor = .memory(.trip) }
+        Divider()
+        Button("Delete Trip", systemImage: "trash", role: .destructive) { confirmTripDelete = true }
     }
 
     private var headerInfo: TripHeaderInfo {
         let today = app.today
         let lifecycle = trip.lifecycle(today: today)
-        var eyebrow: String
+        let eyebrow: String
         switch lifecycle {
         case .active:
             eyebrow = "Current trip · day \(trip.dayNumber(today: today) ?? 1) of \(trip.dayCount)"
@@ -241,9 +206,6 @@ struct TripOverviewScreen: View {
             eyebrow = "\(isNext ? "Next trip" : "Upcoming trip"), \(days == 1 ? "tomorrow" : "in \(days) days")"
         case .past:
             eyebrow = "Past trip · \(Format.count(trip.dayCount, "day"))"
-        }
-        if case .shared(let friend) = mode {
-            eyebrow = "\(friend.firstName)'s trip · " + (lifecycle == .active ? "traveling now" : lifecycle == .upcoming ? "upcoming" : "completed")
         }
         let color: Color = switch lifecycle {
         case .active: Palette.success
@@ -280,7 +242,7 @@ struct TripOverviewScreen: View {
             .accessibilityHint("The whole trip, or one city")
             Menu {
                 Picker("Filter", selection: $filter) {
-                    ForEach(filters) { f in Label(f.title, systemImage: f.symbol).tag(f) }
+                    ForEach(MapFilter.allCases) { f in Label(f.title, systemImage: f.symbol).tag(f) }
                 }
             } label: {
                 MapControlLabel(symbol: filter == .all ? "line.3.horizontal.decrease" : filter.symbol)
@@ -292,13 +254,9 @@ struct TripOverviewScreen: View {
 
     // MARK: Memories
 
-    /// A friend may keep memories to themself; then the filter isn't offered.
-    private var filters: [MapFilter] { MapFilter.allCases.filter { $0 != .memories || permissions?.memories != false } }
-
     /// The memories of each plan, for the small photo beside its row.
     private var rowMemories: [ItineraryRef: [Memory]] {
-        guard !mode.isReadOnly else { return [:] }
-        return Dictionary(grouping: MemoryLibrary.ordered(trip.memories).filter { $0.record != nil }) { $0.record! }
+        Dictionary(grouping: MemoryLibrary.ordered(trip.memories).filter { $0.record != nil }) { $0.record! }
     }
 
     private func showMemory(_ memory: Memory) {
@@ -306,7 +264,6 @@ struct TripOverviewScreen: View {
     }
 
     private func showItem(_ item: MemoryItem) {
-        guard !mode.isReadOnly else { return memoryToRead = item.memory }
         viewer = MemoryViewerRequest(items: MemoryLibrary.items(trip.memories), start: item.id) { memory in
             if let record = memory.record { open(record) } else { closeDetail() }
         }
@@ -334,7 +291,7 @@ struct TripOverviewScreen: View {
 
     private func entry(for target: MapTarget) -> ItineraryEntry? {
         guard case .item(let ref) = target else { return nil }
-        return ItineraryBuilder.entries(for: trip, permissions: permissions).first { $0.ref == ref }
+        return ItineraryBuilder.entries(for: trip).first { $0.ref == ref }
     }
 
     private func selectFromMap(_ target: MapTarget?) {
@@ -371,7 +328,7 @@ struct TripOverviewScreen: View {
     }
 
     private func focus(_ target: MapTarget) {
-        let content = MapContentBuilder.content(for: trip, filter: .all, permissions: permissions)
+        let content = MapContentBuilder.content(for: trip, filter: .all)
         let points = content.points(for: target)
         guard !points.isEmpty else { return }
         map.fit(points, maxZoom: points.count == 1 ? 14 : 12.5)
@@ -379,13 +336,13 @@ struct TripOverviewScreen: View {
 
     /// The cities with something on the map, in the order the trip reaches them.
     private var visibleCities: [String] {
-        let onMap = Set(MapContentBuilder.content(for: trip, permissions: permissions).markers.map(\.cityName))
+        let onMap = Set(MapContentBuilder.content(for: trip).markers.map(\.cityName))
         return trip.cityNames.filter { onMap.contains($0) }
     }
 
     /// Whether the flights are something extra to show: the trip opens without them, and a filter shows exactly what it lists.
     private var hasFlights: Bool {
-        filter == .all && permissions?.itinerary != false && trip.journeys.contains { $0.mode == .flight }
+        filter == .all && trip.journeys.contains { $0.mode == .flight }
     }
 
     private func showWholeTrip(includingFlights: Bool = false) {
@@ -396,7 +353,7 @@ struct TripOverviewScreen: View {
     private func focusCity(_ city: String) {
         // The city still opens when the filter hides everything in it.
         let points = [filter, .all].lazy.map { f in
-            MapContentBuilder.content(for: trip, filter: f, permissions: permissions).markers.filter { $0.cityName == city }.map(\.point)
+            MapContentBuilder.content(for: trip, filter: f).markers.filter { $0.cityName == city }.map(\.point)
         }.first { !$0.isEmpty } ?? []
         guard !points.isEmpty else { return }
         selection = nil
@@ -409,7 +366,7 @@ struct TripOverviewScreen: View {
 
     /// The part of the map a trip opens on. Filters show exactly what they list instead.
     private var tripArea: [CGPoint] {
-        filter == .all ? MapContentBuilder.tripArea(for: trip, permissions: permissions) : []
+        filter == .all ? MapContentBuilder.tripArea(for: trip) : []
     }
 
     /// A trip with only a city so far shows the area around it, not one street.
@@ -417,7 +374,7 @@ struct TripOverviewScreen: View {
 
     /// Shows where the trip happens. Flights reach far beyond that, so they are included only on request.
     private func fitTrip(includingFlights: Bool = false, animated: Bool) {
-        let content = MapContentBuilder.content(for: trip, filter: filter, permissions: permissions)
+        let content = MapContentBuilder.content(for: trip, filter: filter)
         let onlyDestinations = content.routes.isEmpty && content.markers.allSatisfy { $0.target == nil }
         let area = tripArea
         if !includingFlights && !area.isEmpty && !onlyDestinations {

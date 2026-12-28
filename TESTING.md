@@ -8,10 +8,10 @@ Swift Testing, in the `AtlasTests` target (hosted in the app). Every test builds
 xcodebuild test -project Atlas.xcodeproj -scheme Atlas -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-### Latest result (2026-12-25, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
+### Latest result (2026-12-28, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
 
 ```
-✔ Test run with 194 tests in 22 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
+✔ Test run with 191 tests in 22 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
 ** TEST SUCCEEDED **
 ```
 
@@ -21,16 +21,20 @@ The 5 skipped tests were last run on 2026-12-25 on the iPhone 17 simulator, wher
 
 | Requirement | Suite / tests |
 |---|---|
-| Trip selection | **Trip selection** (9): empty state; active beats upcoming; overlapping active trips resolve deterministically regardless of input order; nearest upcoming; past-only → empty; manual pick wins; a stale manual ID falls back; friends' trips are never selected; inclusive start and end boundaries |
+| Trip selection | **Trip selection** (8): empty state; active beats upcoming; overlapping active trips resolve deterministically regardless of input order; nearest upcoming; past-only → empty; manual pick wins; a stale manual ID falls back; inclusive start and end boundaries |
 | Date validation and the Create Trip flow | **Validation and Create Trip** (7): trip dates, at least one night for a stay, arrival after departure, name; `TripDraft` needs a destination and valid dates; the auto-name is suggested until the user edits it and duplicate destinations are ignored; the draft persists as an empty trip |
 | Time zones and overnight journeys | **Dates and time zones** (6): `DayKey` arithmetic and leap years; local day independent of the device's zone; IAH→NRT departs 10:50 CDT and arrives 14:25 JST the next day (+1, 13 h 35 m); eastbound date-line arrival (offset −1); passing time never completes a journey; untimed events sort after timed ones |
-| Itinerary | **Itinerary** (4): one stay → check-in and check-out rows counted once; empty days, city titles, day numbers and today; filters hide rows but not data; sharing permissions hide categories |
+| Itinerary | **Itinerary** (3): one stay → check-in and check-out rows counted once; empty days, city titles, day numbers and today; filters hide rows but not data |
 | Persistence and relationships | **Persistence and relationships** (5): dining visit + memory + photo bytes round-trip through a fresh context, inverses maintained; date-only values stay dates; deleting a trip cascades to every record, memory and media asset but keeps `Place`s; deleting a record removes its memories but keeps the trip; catalog places are de-duplicated |
-| Restaurant counts and Footprints aggregation | **Footprints statistics** (12): distance by year (the last six, with empty ones) or by month; one hotel window for each night, or an equal share when there are too many; country outlines without faraway territories; stays are grouped by brand, Airbnb and Other, add up to the totals, and include hotels typed in by hand; visits vs. unique restaurants, with planned and skipped excluded; only completed journeys count, with time and distance; connections are transit stops and returning home isn't a visit; a long layover with a visit *is* a visit; places de-duplicated across trips, plus the year filter; friend trips respect permissions; sample-data totals are internally consistent |
-| No duplicate seeding | **Sample data** (5): seeding twice, or with the version flag lost, never duplicates; the sample data meets the brief (Japan is the next trip, New York follows, nothing in a future trip looks finished, at least 2 complete dining visits with memories, past road trip, at least 3 friends, honest flight routes); Japan has the same dates on five launch days from December to May 18, and moves on a year after that; Reset removes only sample data |
-| Shared panel | **Map panel** (11): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; a trip opens on its places, not on the flight from home; sample friends come back once, without the sample trips; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
+| Restaurant counts and Footprints aggregation | **Footprints statistics** (11): distance by year (the last six, with empty ones) or by month; one hotel window for each night, or an equal share when there are too many; country outlines without faraway territories; stays are grouped by brand, Airbnb and Other, add up to the totals, and include hotels typed in by hand; visits vs. unique restaurants, with planned and skipped excluded; only completed journeys count, with time and distance; connections are transit stops and returning home isn't a visit; a long layover with a visit *is* a visit; places de-duplicated across trips, plus the year filter; sample-data totals are internally consistent |
+| No duplicate seeding | **Sample data** (6): seeding twice, or with the version flag lost, never duplicates; the sample data meets the brief (Japan is the next trip, New York follows, nothing in a future trip looks finished, at least 2 complete dining visits with memories, past road trip, honest flight routes); Japan has the same dates on five launch days from December to May 18, and moves on a year after that; Reset removes only sample data; friends saved by an earlier version are deleted with their trips, and the traveler's own trips are untouched |
+| Shared panel | **Map panel** (10): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; a trip opens on its places, not on the flight from home; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
 | Street map | **Offline street map** (8): every place in the sample trips has building-level data; the whole world has coastlines; sample drives and trains follow real roads and tracks end to end; tiles contain roads, buildings and English names; missing detail falls back to a wider tile; tiles draw into an image; two maps on screen both load fully; damaged or missing files don't crash |
 | Offline operation | **Offline resources** (4): the world map loads from the bundle (more than 150 countries); search works offline, including codes and diacritics; Houston→Tokyo great circle arcs north at about 10,700 km; projection round-trips |
+
+### Removing Friends
+
+Checked by hand in the iPhone 17e simulator (2026-12-28): a store saved by the version with friends opens with its 5 own trips and all their journeys, stays, places, meals and memories, and without the 3 friends and their 5 trips; Trip and its menu, Memories, Footprints, About. Checks dated earlier in this file mention the Friends tab, which no longer exists.
 
 ### Memories
 
@@ -102,7 +106,6 @@ Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check be
 | City focus | Choosing Kyoto (a chip until 2026-12-28, now in the map button's menu) zooms to Kyoto; places, clusters and the dashed approximate rail route show | ✅ |
 | Row → map | Tapping the flight row opens its detail: route highlighted, a plane marker at the midpoint, times in local zones with a +1 day | ✅ after fix: Tokyo showed "GMT+9" and now shows "JST" |
 | Footprints | 5 countries (Frankfurt correctly treated as a connection), 16 cities, 3 trips, 18 journeys; year filter chips; airport, station and stay breakdowns | ✅ |
-| Friends | Map markers, Traveling Now and Upcoming | ✅ after fixes: markers showed "•" instead of initials; "Maya is in Lisbon" reworded to "Maya's plan: Lisbon" so it doesn't imply live location; zero counts hidden |
 | Create Trip | Add Trip tab → sheet → destination search → Lisbon → auto-name "Lisbon Trip" → Create → empty overview with four add tiles | ✅ after fixes: the search field now focuses automatically; "Popular" lists one city per country; the empty trip shows a destination pin at country zoom |
 | Footprints front page and inner pages (2026-12-28) | All cards and pages on iPhone 17e; All Time and 2025; keys, countries and markers move the map; a stay and a flight open and go back to the page they came from; dark mode; large text on the front page, Journeys and Stays | ✅ after fixes: Back used to land on the trip's timeline; at the largest text sizes VoiceOver found the map instead of the Back button; the red card glared in dark mode. Not checked: Reduce Motion, iPad, a real iPhone |
 | Detached Add button (2026-12-15) | "+" sits in its own circle beside Trip, Friends and Footprints; from Footprints it opens the Add Trip sheet, and Cancel returns to Footprints | ✅ on iOS 27.2; the iOS 26 fallback was not run |

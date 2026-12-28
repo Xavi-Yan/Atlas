@@ -32,7 +32,7 @@ nonisolated struct Reminder: Identifiable, Equatable, Sendable {
 enum ReminderPlanner {
     static func reminders(for trip: Trip, now: Date = .now, home: TimeZone = .current) -> [Reminder] {
         let settings = trip.reminders
-        guard settings.isOn, trip.isMine else { return [] }
+        guard settings.isOn else { return [] }
         var result: [Reminder] = []
         func add(_ id: String, _ date: Date, _ zone: TimeZone, _ title: String, _ body: String) {
             guard date > now else { return }

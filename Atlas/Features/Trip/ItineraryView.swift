@@ -62,8 +62,6 @@ struct ItinerarySheetRoot: View {
     let header: TripHeaderInfo
     @Binding var filter: MapFilter
     let selection: MapTarget?
-    let isReadOnly: Bool
-    let permissions: SharingPermissions?
     let bottomInset: CGFloat
     let duePlans: Int
     /// Journeys and hotels whose rows offer "Show This to Staff".
@@ -95,7 +93,7 @@ struct ItinerarySheetRoot: View {
                             PlanCheckBanner(warnings: warnings, onReview: onReviewWarnings)
                                 .padding(.horizontal, Metrics.hPadding).padding(.top, 12)
                         }
-                        if duePlans > 0 && !isReadOnly && filter != .memories {
+                        if duePlans > 0 && filter != .memories {
                             reviewBanner.padding(.horizontal, Metrics.hPadding).padding(.top, 12)
                         }
                         if filter == .memories {
@@ -168,16 +166,14 @@ struct ItinerarySheetRoot: View {
                     onBack: onBack,
                     onTitleTap: showsPicker ? onPicker : nil,
                     titleHint: "Choose another trip") {
-            if !isReadOnly && trip.hasItinerary {
+            if trip.hasItinerary {
                 Menu { AddMenuContent(onAdd: onAdd) } label: { PanelIcon(symbol: "plus", isProminent: true) }
                     .accessibilityLabel("Add to trip")
             }
-            if !isReadOnly {
-                Menu { TripKitMenu(trip: trip, onOpen: onOpenKit) } label: { PanelIcon(symbol: "suitcase") }
-                    .menuOrder(.fixed)
-                    .accessibilityLabel("Trip kit")
-                    .accessibilityHint("Wallet, guide, lists and reminders")
-            }
+            Menu { TripKitMenu(trip: trip, onOpen: onOpenKit) } label: { PanelIcon(symbol: "suitcase") }
+                .menuOrder(.fixed)
+                .accessibilityLabel("Trip kit")
+                .accessibilityHint("Wallet, guide, lists and reminders")
             Menu { tripMenu() } label: { PanelIcon(symbol: "ellipsis") }
                 .accessibilityLabel("Trip options")
         } chips: {
@@ -190,7 +186,7 @@ struct ItinerarySheetRoot: View {
                 .buttonStyle(.borderless)
             }
             if trip.hasItinerary || !trip.memories.isEmpty {
-                FilterChips(selection: $filter, filters: MapFilter.allCases.filter { $0 != .memories || permissions?.memories != false })
+                FilterChips(selection: $filter)
             }
         }
     }
@@ -222,17 +218,15 @@ struct ItinerarySheetRoot: View {
             Text("Add the ways you'll get around, where you'll sleep, and what you want to see and eat. Everything appears on the map and in one timeline.")
                 .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
-            if !isReadOnly {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    Menu { ForEach(AddKind.transport) { k in Button(k.title, systemImage: k.symbol) { onAdd(k) } } } label: {
-                        EmptyActionTile(title: "Add Transportation", symbol: "airplane", color: Palette.flight)
-                    }
-                    Button { onAdd(.stay) } label: { EmptyActionTile(title: "Add Stay", symbol: "bed.double.fill", color: Palette.stay) }
-                    Button { onAdd(.place) } label: { EmptyActionTile(title: "Add Place", symbol: "building.columns.fill", color: Palette.place) }
-                    Button { onAdd(.restaurant) } label: { EmptyActionTile(title: "Add Restaurant", symbol: "fork.knife", color: Palette.dining) }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                Menu { ForEach(AddKind.transport) { k in Button(k.title, systemImage: k.symbol) { onAdd(k) } } } label: {
+                    EmptyActionTile(title: "Add Transportation", symbol: "airplane", color: Palette.flight)
                 }
-                .buttonStyle(.plain)
+                Button { onAdd(.stay) } label: { EmptyActionTile(title: "Add Stay", symbol: "bed.double.fill", color: Palette.stay) }
+                Button { onAdd(.place) } label: { EmptyActionTile(title: "Add Place", symbol: "building.columns.fill", color: Palette.place) }
+                Button { onAdd(.restaurant) } label: { EmptyActionTile(title: "Add Restaurant", symbol: "fork.knife", color: Palette.dining) }
             }
+            .buttonStyle(.plain)
         }
         .padding(Metrics.hPadding)
     }
@@ -243,15 +237,13 @@ struct ItinerarySheetRoot: View {
     private var album: some View {
         VStack(alignment: .leading, spacing: 24) {
             if trip.memories.isEmpty {
-                Text(isReadOnly ? "No memories shared yet." : "Photos and notes from this trip will be sorted here by day.")
+                Text("Photos and notes from this trip will be sorted here by day.")
                     .font(.subheadline).foregroundStyle(Palette.textSecondary)
             } else {
-                AlbumDays(trip: trip, showsPhotos: permissions == nil, onOpen: onOpenItem, onOpenRecord: onSelect)
+                AlbumDays(trip: trip, onOpen: onOpenItem, onOpenRecord: onSelect)
             }
-            if !isReadOnly {
-                Button(action: onAddPhotos) { Label("Add Photos", systemImage: "photo.badge.plus").font(.subheadline.weight(.semibold)) }
-                    .buttonStyle(.atlas)
-            }
+            Button(action: onAddPhotos) { Label("Add Photos", systemImage: "photo.badge.plus").font(.subheadline.weight(.semibold)) }
+                .buttonStyle(.atlas)
         }
         .padding(.horizontal, Metrics.hPadding).padding(.top, 16)
         .frame(maxWidth: .infinity, alignment: .leading)

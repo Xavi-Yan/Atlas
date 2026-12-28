@@ -234,12 +234,11 @@ struct PlanCheckTests {
         let container = try Fixture.container()
         SampleDataSeeder.seed(context: container.mainContext, today: .today())
         let trips = try container.mainContext.fetch(FetchDescriptor<Trip>())
-        for trip in trips where trip.isMine {
+        for trip in trips {
             let found = PlanCheck.warnings(in: trip.plannedTrip, today: .distantPast).map(\.title)
             #expect(found == (trip.sampleKey == "japan" ? ["No stay planned for May 25–27 in Osaka"] : []), "\(trip.name): \(found)")
             #expect(trip.planWarnings(today: trip.endDay.adding(days: 1)).isEmpty, "Finished trips aren't checked")
         }
-        #expect(trips.filter { !$0.isMine }.allSatisfy { $0.planWarnings(today: .distantPast).isEmpty }, "Friends' trips aren't checked")
     }
 
     @Test func hiddenWarningsAreSavedAndReturnWhenDatesChange() throws {

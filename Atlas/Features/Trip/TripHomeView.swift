@@ -12,7 +12,7 @@ struct TripHomeView: View {
             TripOverviewScreen(trip: trip, mode: .home(selection))
                 .id(trip.id)
         } else {
-            NoTripView(hasPastTrips: trips.contains { $0.isMine })
+            NoTripView(hasPastTrips: !trips.isEmpty)
         }
     }
 }

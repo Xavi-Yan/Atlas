@@ -2,14 +2,14 @@
 
 ## Principles
 
-1. **The map is the home screen.** The trip is something you *see*. Trip, Friends and Footprints all use the same layout: a full-screen map with a content panel over it. The panel never fully hides the map, and the tab bar stays visible.
+1. **The map is the home screen.** The trip is something you *see*. Trip, Memories and Footprints all use the same layout: a full-screen map with a content panel over it. The panel never fully hides the map, and the tab bar stays visible.
 2. **One timeline.** Transport, stays, places and restaurants share one chronological list, grouped by local day. A stay is one record that shows up twice: as a check-in and as a check-out.
 3. **Honest data.**
    - Atlas never invents operational status such as delays or gates.
    - It never marks a journey "completed" just because time passed. Only the user confirms.
    - Approximate routes are drawn dashed. Straight-line fallbacks are drawn dotted.
    - Sample data is labelled as illustrative.
-4. **Private by default.** Sharing is opt-in per trip and per category. Addresses, reservation references, notes, photos and real-time location are never shared. A friend's status line says "Maya's plan: Lisbon", not "Maya is in Lisbon".
+4. **Private by default.** Everything stays on the device: there is no account and no server. A photo leaves Atlas only when you share it yourself, through the system's share sheet.
 5. **Native first.** The app uses system components where they fit: Form, List, `searchable`, PhotosPicker, `sensoryFeedback` and the `Tab` API. Custom components exist only where the system has no equivalent (the offline map, the always-visible panel) or where the Field Atlas look needs them (buttons, tabs, badges).
 
 ## Visual language
@@ -42,12 +42,12 @@
 
 ## Interaction
 
-- **Tab bar.** Trip, Friends, Memories and Footprints share one bar. Add Trip is an action, not a place, so it sits apart in its own circle. It uses the system's `.prominent` tab role on iOS 27 and the search role's placement on iOS 26.
+- **Tab bar.** Trip, Memories and Footprints share one bar. Add Trip is an action, not a place, so it sits apart in its own circle. It uses the system's `.prominent` tab role on iOS 27 and the search role's placement on iOS 26.
 - **Apple's corners.** Cards have the 26-point corner of the system's own lists, the panel the 38 of its sheets, and anything one line high is a capsule. Pictures use 20 and small tiles 12. Text sits 18 points inside a card, and the title above a card lines up with it. All of it is in `Metrics`. Only drawings of real things keep their own shape: stamps, the bill, the hotel.
-- **One frame for every tab.** Switching tabs changes only the content. The panel keeps its height, and the title, buttons and chips stay in the same places. Opening a friend or a past trip keeps the same frame too.
+- **One frame for every tab.** Switching tabs changes only the content. The panel keeps its height, and the title, buttons and chips stay in the same places. Opening an album or a past trip keeps the same frame too.
 - **Scroll to expand.** Dragging up anywhere on the panel raises it before its content scrolls. Dragging down at the top of the content lowers it. A quick flick moves one height at a time.
 - **A short trip header.** The name, one line for dates and cities, three round buttons and the filters. The year appears only when it isn't obvious. Choosing a city moves only the map, so the cities are in the map's own button, with Whole Trip and With Flights.
-- **Back means back.** An item opened from Footprints or a friend's page returns there, not to the trip's timeline.
+- **Back means back.** An item opened from Footprints or an album returns there, not to the trip's timeline.
 - **Lists that add up.** Footprints groups stays by the big hotel groups, Airbnb and Other, so every stay is in the list and the rows add up to the totals. Planned stays are mentioned but not counted.
 - **Panel heights.**
   - *Compact*: the header only, so the whole map is visible.
@@ -109,9 +109,9 @@
 
 ## Empty tabs
 
-Trip, Friends, Memories and Footprints share one empty page (`EmptyPages.swift`), so an empty app still feels like Atlas.
+Trip, Memories and Footprints share one empty page (`EmptyPages.swift`), so an empty app still feels like Atlas.
 
-- **Something odd at sea.** Old atlases filled empty seas with monsters. Trip shows a suitcase that sailed without you, Friends a sea monster, Memories a photo in a bottle, and Footprints an island with a couch and a fridge. They are drawn in ink on a wave line that runs across the panel.
+- **Something odd at sea.** Old atlases filled empty seas with monsters. Trip shows a suitcase that sailed without you, Memories a photo in a bottle, and Footprints an island with a couch and a fridge. They are drawn in ink on a wave line that runs across the panel.
 - **Same shape every time.** Three header lines, a drawing, a headline, a short text and one hint about what to do next.
 - **An arrow, not a second button.** Add Trip is already in the tab bar, so a dashed arrow points to it. On iPad the tab bar is at the top, so a button takes the arrow's place.
 - **Dry, not cute.** One joke per page, and the text still says what the tab is for.

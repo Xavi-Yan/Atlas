@@ -20,7 +20,7 @@ struct TripWalletView: View {
                 Section {
                     AddDocumentMenu(trip: trip, attachment: .trip) { Label("Add for the Whole Trip", systemImage: "plus") }
                 } footer: {
-                    Text("To add a ticket to a flight or hotel, open that item. Files are encrypted on this device, open with Face ID or your passcode, and are never shared with friends. Keep photos of your passport somewhere made for them.")
+                    Text("To add a ticket to a flight or hotel, open that item. Files are encrypted on this device, open with Face ID or your passcode, and never leave it. Keep photos of your passport somewhere made for them.")
                 }
             }
             .navigationTitle("Travel Wallet")

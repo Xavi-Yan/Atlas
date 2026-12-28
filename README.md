@@ -16,7 +16,7 @@ It is designed to run completely offline, which makes it suitable for the Swift 
 
 1. Open `Atlas.xcodeproj`.
 2. Select the **Atlas** scheme and an iPhone simulator, then press Run.
-3. On first launch, Atlas seeds illustrative sample data. That includes an upcoming Japan trip (May 19–28, 2027), a New York trip after it, past trips and three fictional friends.
+3. On first launch, Atlas seeds illustrative sample data. That includes an upcoming Japan trip (May 19–28, 2027), a New York trip after it and past trips.
 
 Launch arguments, useful for testing:
 
@@ -26,7 +26,7 @@ Launch arguments, useful for testing:
 | `-AtlasNoSampleData` | Starts with no sample data (empty state) |
 | `-AtlasOffline` | Makes the buttons that open other apps behave as if there were no connection |
 
-Japan and New York have fixed dates, after Swift Student Challenge judging, so everyone sees the same trip still ahead. To move them, change `japanStart` in `SampleDataSeeder.swift`. If Atlas is first opened on or after May 19, 2027, the same plans move about a year later. Past trips and friends' trips are set relative to the first launch. **Footprints → ⓘ → Reset Sample Data** recreates the samples and keeps your own trips.
+Japan and New York have fixed dates, after Swift Student Challenge judging, so everyone sees the same trip still ahead. To move them, change `japanStart` in `SampleDataSeeder.swift`. If Atlas is first opened on or after May 19, 2027, the same plans move about a year later. Past trips are set relative to the first launch. **Footprints → ⓘ → Reset Sample Data** recreates the samples and keeps your own trips.
 
 ## Run the tests
 
@@ -49,7 +49,6 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 | **Travel Wallet** (on a trip and on every item) | Tickets, boarding passes and bookings as PDFs or pictures, offline. They open with Face ID or the passcode, and the boarding pass becomes the main button shortly before departure. |
 | **Country Guide** | Emergency numbers, tap water, tipping, plugs and spoken phrases for the countries of a trip. Every fact links to the page it was checked against. |
 | **Lists and Reminders** | Packing and before-you-go lists suggested from the trip itself. Reminders for check-in, leaving, plans with a time and unfinished lists, delivered by iOS without a connection. |
-| **Friends** | The same map-and-panel layout, showing fictional friends' shared trips, sharing permissions, and a privacy explainer. |
 | **Add Trip** (the separate + button) | A native sheet with destination search, validated dates and an automatic name. |
 | **Memories** | Photos and notes from every trip: one album per trip, sorted by day and place, plus all photos by month and favorites. Photos lie on the map where they were taken. Add up to 50 at once: Atlas reads each photo's date and location on the device and suggests the day and place. A full-screen viewer to swipe, zoom, share and delete. |
 | **Footprints** | The same layout: every route and visited country on the map, and a card with a number and a graph for journeys, stays, food, countries and places, with past trips listed below. Each card opens its own page: a globe and past journeys, a key rack, a restaurant bill, country shapes, a sheet of stamps. A year filter applies to all of them. Everything is computed from saved records. |

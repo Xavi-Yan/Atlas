@@ -59,7 +59,7 @@ struct PersistenceTests {
         let dining = DiningVisit(place: b, day: Fixture.day("2027-06-02")); context.insert(dining); dining.trip = trip
         let memory = Memory(title: "M", text: "", day: Fixture.day("2027-06-02")); context.insert(memory)
         memory.trip = trip; memory.visit = visit
-        let asset = MediaAsset(kind: .artwork, artworkKey: "aurora"); context.insert(asset); asset.memory = memory
+        let asset = MediaAsset(kind: .artwork, artworkKey: "aegean-blue"); context.insert(asset); asset.memory = memory
         try context.save()
 
         context.delete(trip)
@@ -145,12 +145,10 @@ struct SeedingTests {
             #expect(trip.memories.isEmpty, "\(trip.name)")
         }
 
-        let completeDining = trips.filter(\.isMine).flatMap(\.diningVisits).filter { $0.isConfirmed && $0.rating != nil && !$0.memories.isEmpty }
+        let completeDining = trips.flatMap(\.diningVisits).filter { $0.isConfirmed && $0.rating != nil && !$0.memories.isEmpty }
         #expect(completeDining.count >= 2)
-        #expect(trips.contains { $0.isMine && $0.lifecycle(today: today) == .upcoming && $0.name.contains("New York") })
-        #expect(trips.contains { $0.isMine && $0.journeys.contains { $0.mode == .drive } && $0.lifecycle(today: today) == .past })
-        #expect(try context.fetchCount(FetchDescriptor<FriendProfile>()) >= 3)
-        #expect(trips.contains { !$0.isMine })
+        #expect(trips.contains { $0.lifecycle(today: today) == .upcoming && $0.name.contains("New York") })
+        #expect(trips.contains { $0.journeys.contains { $0.mode == .drive } && $0.lifecycle(today: today) == .past })
         // Every journey's route is honestly labelled.
         for j in trips.flatMap(\.journeys) where j.mode == .flight {
             #expect(j.routeGeometry?.source == .greatCircle || j.routeGeometry?.source == .recorded)
@@ -188,7 +186,40 @@ struct SeedingTests {
         SampleDataSeeder.removeSampleData(context: context, defaults: defaults)
         let remaining = try context.fetch(FetchDescriptor<Trip>())
         #expect(remaining.map(\.id) == [mine.id])
-        #expect(try context.fetchCount(FetchDescriptor<FriendProfile>()) == 0)
+    }
+
+    /// Reopens a saved file, as an iPhone updating from the version with friends does.
+    @Test func friendsFromEarlierVersionsAreRemoved() throws {
+        let file = URL.temporaryDirectory.appending(path: "friends-\(UUID().uuidString).store")
+        defer { for end in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(at: URL(filePath: file.path + end)) } }
+        func open() throws -> ModelContext {
+            let schema = Schema(AtlasSchema.models)
+            return ModelContext(try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: file)))
+        }
+        func count<M: PersistentModel>(_ model: M.Type, in context: ModelContext) throws -> Int { try context.fetchCount(FetchDescriptor<M>()) }
+
+        let before = try open()
+        let tokyo = Fixture.place("Tokyo", city: "Tokyo", cc: "JP", tz: "Asia/Tokyo", in: before)
+        func add(_ name: String) -> Trip {
+            let trip = Fixture.trip(name, "2027-06-10", "2027-06-18", in: before)
+            let visit = Visit(place: tokyo, day: trip.startDay); before.insert(visit); visit.trip = trip
+            let memory = Memory(title: name, text: "", day: trip.startDay); before.insert(memory); memory.trip = trip; memory.visit = visit
+            return trip
+        }
+        let mine = add("Mine"), theirs = add("Theirs")
+        let friend = FriendProfile(name: "Friend"); before.insert(friend)
+        theirs.owner = friend
+        before.insert(TripParticipant(trip: mine, friend: friend))
+        try before.save()
+
+        let after = try open()
+        AtlasSchema.removeFriends(from: after)
+        let saved = try open()
+        let trip = try #require(try saved.fetch(FetchDescriptor<Trip>()).first)
+        #expect(try count(Trip.self, in: saved) == 1 && trip.id == mine.id, "Only the traveler's own trip is left, though it was shared")
+        #expect(trip.visits.count == 1 && trip.memories.map(\.title) == ["Mine"] && trip.visits.first?.place != nil)
+        #expect(try count(Visit.self, in: saved) == 1 && count(Memory.self, in: saved) == 1)
+        #expect(try count(FriendProfile.self, in: saved) == 0 && count(TripParticipant.self, in: saved) == 0)
     }
 }
 

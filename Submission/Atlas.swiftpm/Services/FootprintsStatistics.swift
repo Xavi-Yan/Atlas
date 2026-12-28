@@ -135,84 +135,75 @@ enum FootprintsCalculator {
         var favorites: [UUID: (Place, Int)] = [:]
 
         for trip in trips {
-            let permissions = trip.isMine ? SharingPermissions.all : trip.sharedPermissions
             if trip.lifecycle(today: today) == .past, inYear(trip.endDay) || inYear(trip.startDay) {
                 stats.completedTrips.append(trip)
             }
 
-            if permissions.itinerary {
-                let ordered = trip.journeys.filter { $0.status != .cancelled }
-                    .sorted { ($0.departureTime ?? $0.departureDay.anchorDate) < ($1.departureTime ?? $1.departureDay.anchorDate) }
-                for (index, j) in ordered.enumerated() where j.isConfirmed {
-                    years.insert(j.departureDay.year)
-                    guard inYear(j.departureDay) else { continue }
-                    stats.journeys.append(j)
-                    stats.journeysByMode[j.mode, default: 0] += 1
-                    let km = j.effectiveDistanceKm ?? 0
-                    stats.distanceByMode[j.mode, default: 0] += km
-                    stats.totalDistanceKm += km
-                    if let d = j.duration { stats.timeInTransit += d }
-                    if !j.operatorName.isEmpty { operators[j.operatorName, default: 0] += 1 }
-                    let model = j.aircraft.trimmingCharacters(in: .whitespaces)
-                    if j.mode == .flight, !model.isEmpty { aircraft[model, default: 0] += 1 }
-                    for p in [j.origin, j.destination].compactMap({ $0 }) {
-                        let label = p.code ?? p.name
-                        if j.mode == .flight, p.kind == .airport { airports[label, default: (p.name, 0)].1 += 1 }
-                        if j.mode == .train, p.kind == .station { stations[p.name, default: (p.city, 0)].1 += 1 }
-                    }
-                    if let dest = j.destination {
-                        if isReturnHome(j, ordered: ordered) { continue }
-                        if isConnection(j, index: index, ordered: ordered, trip: trip) {
-                            transit[dest.cityKey, default: (dest.city, 0)].count += 1
-                        } else {
-                            markCity(dest)
-                        }
+            let ordered = trip.journeys.filter { $0.status != .cancelled }
+                .sorted { ($0.departureTime ?? $0.departureDay.anchorDate) < ($1.departureTime ?? $1.departureDay.anchorDate) }
+            for (index, j) in ordered.enumerated() where j.isConfirmed {
+                years.insert(j.departureDay.year)
+                guard inYear(j.departureDay) else { continue }
+                stats.journeys.append(j)
+                stats.journeysByMode[j.mode, default: 0] += 1
+                let km = j.effectiveDistanceKm ?? 0
+                stats.distanceByMode[j.mode, default: 0] += km
+                stats.totalDistanceKm += km
+                if let d = j.duration { stats.timeInTransit += d }
+                if !j.operatorName.isEmpty { operators[j.operatorName, default: 0] += 1 }
+                let model = j.aircraft.trimmingCharacters(in: .whitespaces)
+                if j.mode == .flight, !model.isEmpty { aircraft[model, default: 0] += 1 }
+                for p in [j.origin, j.destination].compactMap({ $0 }) {
+                    let label = p.code ?? p.name
+                    if j.mode == .flight, p.kind == .airport { airports[label, default: (p.name, 0)].1 += 1 }
+                    if j.mode == .train, p.kind == .station { stations[p.name, default: (p.city, 0)].1 += 1 }
+                }
+                if let dest = j.destination {
+                    if isReturnHome(j, ordered: ordered) { continue }
+                    if isConnection(j, index: index, ordered: ordered, trip: trip) {
+                        transit[dest.cityKey, default: (dest.city, 0)].count += 1
+                    } else {
+                        markCity(dest)
                     }
                 }
             }
 
-            if permissions.stays {
-                stats.plannedStays += trip.stays.count { ($0.bookingStatus == .planned || $0.bookingStatus == .booked) && inYear($0.checkInDay) }
-                for s in trip.stays where s.isConfirmed {
-                    years.insert(s.checkInDay.year)
-                    guard inYear(s.checkInDay), let place = s.place else { continue }
-                    stats.stayCount += 1
-                    stats.totalNights += s.nights
-                    countedStays.append(s)
-                    stayCityKeys.insert(place.cityKey)
-                    markCity(place)
-                }
+            stats.plannedStays += trip.stays.count { ($0.bookingStatus == .planned || $0.bookingStatus == .booked) && inYear($0.checkInDay) }
+            for s in trip.stays where s.isConfirmed {
+                years.insert(s.checkInDay.year)
+                guard inYear(s.checkInDay), let place = s.place else { continue }
+                stats.stayCount += 1
+                stats.totalNights += s.nights
+                countedStays.append(s)
+                stayCityKeys.insert(place.cityKey)
+                markCity(place)
             }
 
-            if permissions.places {
-                for v in trip.visits where v.isConfirmed {
-                    years.insert(v.day.year)
-                    guard inYear(v.day), let place = v.place else { continue }
-                    stats.visitCount += 1
-                    stats.visits.append(v)
-                    visitPlaces[place.id, default: 0] += 1
-                    placeCityKeys.insert(place.cityKey)
-                    placeCats[place.attractionCategory, default: 0] += 1
-                    markCity(place)
-                }
+            for v in trip.visits where v.isConfirmed {
+                years.insert(v.day.year)
+                guard inYear(v.day), let place = v.place else { continue }
+                stats.visitCount += 1
+                stats.visits.append(v)
+                visitPlaces[place.id, default: 0] += 1
+                placeCityKeys.insert(place.cityKey)
+                placeCats[place.attractionCategory, default: 0] += 1
+                markCity(place)
             }
 
-            if permissions.dining {
-                for d in trip.diningVisits where d.isConfirmed {
-                    years.insert(d.day.year)
-                    guard inYear(d.day), let place = d.place else { continue }
-                    stats.diningCount += 1
-                    stats.meals.append(d)
-                    let existing = diningPlaces[place.id]
-                    diningPlaces[place.id] = (place, (existing?.1 ?? 0) + 1, max(existing?.2 ?? 0, d.rating ?? 0))
-                    diningCityKeys.insert(place.cityKey)
-                    diningCountryKeys.insert(place.countryCode.uppercased())
-                    cuisineCounts[place.cuisine ?? place.diningCategory.title, default: 0] += 1
-                    if d.isFavorite || (d.rating ?? 0) >= 5 {
-                        favorites[place.id] = (place, max(favorites[place.id]?.1 ?? 0, d.rating ?? 0))
-                    }
-                    markCity(place)
+            for d in trip.diningVisits where d.isConfirmed {
+                years.insert(d.day.year)
+                guard inYear(d.day), let place = d.place else { continue }
+                stats.diningCount += 1
+                stats.meals.append(d)
+                let existing = diningPlaces[place.id]
+                diningPlaces[place.id] = (place, (existing?.1 ?? 0) + 1, max(existing?.2 ?? 0, d.rating ?? 0))
+                diningCityKeys.insert(place.cityKey)
+                diningCountryKeys.insert(place.countryCode.uppercased())
+                cuisineCounts[place.cuisine ?? place.diningCategory.title, default: 0] += 1
+                if d.isFavorite || (d.rating ?? 0) >= 5 {
+                    favorites[place.id] = (place, max(favorites[place.id]?.1 ?? 0, d.rating ?? 0))
                 }
+                markCity(place)
             }
         }
 

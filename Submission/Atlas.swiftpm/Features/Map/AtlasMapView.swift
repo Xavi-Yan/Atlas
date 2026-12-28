@@ -11,7 +11,7 @@ nonisolated struct MapCamera: Equatable {
     static let world = MapCamera(center: CGPoint(x: 0.52, y: 0.40), zoom: 1.2)
 }
 
-/// Owns the camera so screens (trip overview, Footprints, Friends) can fit content and animate.
+/// Owns the camera so screens (trip overview, Memories, Footprints) can fit content and animate.
 @Observable
 final class MapController {
     var camera: MapCamera = .world
@@ -90,7 +90,6 @@ struct AtlasMapView: View {
     var highlightedCountries: Set<String> = []
     var interactive = true
     var showsCountryLabels = true
-    var friendBadges: [UUID: (initials: String, color: Color)] = [:]
     var onSelect: (MapTarget?) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -103,7 +102,7 @@ struct AtlasMapView: View {
         GeometryReader { geo in
             MapLayer(camera: controller.camera, size: geo.size, content: content, selection: selection,
                      highlightedCountries: highlightedCountries, showsCountryLabels: showsCountryLabels,
-                     friendBadges: friendBadges, onSelect: onSelect, onFocus: { points in
+                     onSelect: onSelect, onFocus: { points in
                          controller.fit(points, maxZoom: max(controller.camera.zoom + 2, 6))
                      })
                 .contentShape(Rectangle())
@@ -185,7 +184,6 @@ private struct MapLayer: View, Animatable {
     let selection: MapTarget?
     let highlightedCountries: Set<String>
     let showsCountryLabels: Bool
-    let friendBadges: [UUID: (initials: String, color: Color)]
     let onSelect: (MapTarget?) -> Void
     let onFocus: ([CGPoint]) -> Void
 
@@ -494,7 +492,7 @@ private struct MapLayer: View, Animatable {
                 } else {
                     pois.append((m, p))
                 }
-            case .endpoint, .friend:
+            case .endpoint:
                 result.insert(DisplayMarker(id: m.id, position: p, kind: .single(m)), at: 0)
             }
         }
@@ -620,11 +618,6 @@ private struct MapLayer: View, Animatable {
                     .accessibilityElement(children: .ignore)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel("Memory: \(m.title)")
-            case .friend:
-                FriendMarkerView(marker: m, badge: friendBadge(for: m), isSelected: m.target == selection && selection != nil)
-                    .onTapGesture { onSelect(m.target) }
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel(m.title)
             }
         case .cluster(let items) where items[0].kind == .photo, .city(_, let items) where items[0].kind == .photo:
             PhotoMarkerView(items: items)
@@ -645,13 +638,6 @@ private struct MapLayer: View, Animatable {
                 .onTapGesture { onFocus(items.map(\.point)) }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel("\(name), \(items.count) places. Zoom in")
-        }
-    }
-
-    private func friendBadge(for marker: MapMarker) -> (initials: String, color: Color)? {
-        switch marker.target {
-        case .friend(let id), .trip(let id): return friendBadges[id]
-        default: return nil
         }
     }
 }
@@ -851,30 +837,5 @@ private struct CityMarkerView: View {
             if seen.insert(key).inserted { colors.append(item.color) }
         }
         return Array(colors.prefix(4))
-    }
-}
-
-private struct FriendMarkerView: View {
-    let marker: MapMarker
-    let badge: (initials: String, color: Color)?
-    let isSelected: Bool
-
-    var body: some View {
-        VStack(spacing: 3) {
-            Text(badge?.initials ?? "•")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: isSelected ? 40 : 32, height: isSelected ? 40 : 32)
-                .background(badge?.color ?? marker.color, in: .circle)
-                .overlay(Circle().strokeBorder(Palette.card, lineWidth: 2))
-                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
-            Text(marker.subtitle)
-                .font(.atlas(.caption2))
-                .foregroundStyle(Palette.text)
-                .padding(.horizontal, 5).padding(.vertical, 1)
-                .mapLabelBackground()
-                .fixedSize()
-        }
-        .contentShape(.rect)
     }
 }

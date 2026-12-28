@@ -9,28 +9,28 @@ nonisolated enum FootprintsRoute: Hashable {
 /// Lifetime travel history and statistics, on the same map-and-panel layout as the Trip page.
 struct FootprintsView: View {
     @Environment(AppState.self) private var app
-    @Query(sort: \Trip.startDayKey) private var allTrips: [Trip]
+    @Query(sort: \Trip.startDayKey) private var trips: [Trip]
     /// Shared by the front page and the pages behind its cards.
     @State private var year: Int?
 
     var body: some View {
         @Bindable var app = app
         PanelStack(path: $app.footprintsPath) {
-            FootprintsHomeView(trips: allTrips.filter(\.isMine), year: $year)
+            FootprintsHomeView(trips: trips, year: $year)
                 .tint(Palette.footprints)
         } page: { route in
             switch route {
             case .topic(let topic):
-                FootprintsTopicPage(topic: topic, trips: allTrips.filter(\.isMine), year: $year)
+                FootprintsTopicPage(topic: topic, trips: trips, year: $year)
                     .tint(Palette.footprints)
             case .trip(let id, let item):
-                if let trip = allTrips.first(where: { $0.id == id }) {
+                if let trip = trips.first(where: { $0.id == id }) {
                     TripOverviewScreen(trip: trip, mode: .pushed, initialItem: item) { app.footprintsPath.goBack() }
                 }
             }
         }
         // Close pages whose trip was deleted (for example by Reset Sample Data).
-        .onChange(of: allTrips.map(\.id)) { _, ids in
+        .onChange(of: trips.map(\.id)) { _, ids in
             let existing = Set(ids)
             app.footprintsPath.removeAll {
                 switch $0 {
@@ -292,11 +292,11 @@ struct AboutView: View {
                     Text("Street data was prepared with the Protomaps basemap.")
                 }
                 Section("Sample Data") {
-                    Label("Trips, friends, flight numbers and schedules included with Atlas are illustrative sample data, not live or verified travel information.", systemImage: "info.circle")
+                    Label("Trips, flight numbers and schedules included with Atlas are illustrative sample data, not live or verified travel information.", systemImage: "info.circle")
                     Button("Reset Sample Data", role: .destructive) { confirmReset = true }
                 }
                 Section("Privacy") {
-                    Label("Everything stays on this device. Nothing is shared unless you choose to share a trip.", systemImage: "lock")
+                    Label("Everything stays on this device unless you share it yourself.", systemImage: "lock")
                 }
             }
             .navigationTitle("About")
@@ -309,7 +309,7 @@ struct AboutView: View {
                     dismiss()
                 }
             } message: {
-                Text("Sample trips and friends are recreated as new. Trips you created yourself are kept.")
+                Text("Sample trips are recreated as new. Trips you created yourself are kept.")
             }
         }
     }

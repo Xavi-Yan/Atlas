@@ -71,15 +71,6 @@ struct TripSelectionTests {
         #expect(!selection.isManual)
     }
 
-    @Test func friendTripsAreNeverSelected() throws {
-        let context = ModelContext(try Fixture.container())
-        let friend = FriendProfile(name: "Test Friend", handle: "@t", homeCity: "X", colorIndex: 0)
-        context.insert(friend)
-        let theirs = Fixture.trip("Theirs", "2027-06-10", "2027-06-18", in: context)
-        theirs.owner = friend
-        #expect(TripSelector.select(from: [theirs], manualID: nil, today: today).trip == nil)
-    }
-
     @Test func lifecycleBoundariesAreInclusive() throws {
         let context = ModelContext(try Fixture.container())
         let trip = Fixture.trip("T", "2027-06-15", "2027-06-15", in: context)
@@ -253,7 +244,6 @@ struct ItineraryTests {
         #expect(entries.allSatisfy { $0.ref == .stay(stay.id) })
         #expect(entries.map(\.kind) == [.checkIn, .checkOut])
         #expect(stay.nights == 2)
-        #expect(ItineraryBuilder.counts(for: trip).first { $0.0 == .stay }?.1 == 1, "One stay, not two rows")
     }
 
     @Test func buildIncludesEmptyDaysAndTitles() throws {
@@ -282,17 +272,6 @@ struct ItineraryTests {
         #expect(dining.count == 1)
         #expect(dining[0].entries.map(\.ref) == [.dining(d.id)])
         #expect(trip.visits.count == 1)
-    }
-
-    @Test func sharingPermissionsHideCategories() throws {
-        let context = ModelContext(try Fixture.container())
-        let trip = Fixture.trip("T", "2027-06-01", "2027-06-02", in: context)
-        let r = Fixture.place("Ramen", kind: .restaurant, city: "Tokyo", cc: "JP", tz: "Asia/Tokyo", in: context)
-        let d = DiningVisit(place: r, day: Fixture.day("2027-06-01")); context.insert(d); d.trip = trip
-        var permissions = SharingPermissions.all
-        permissions.dining = false
-        #expect(ItineraryBuilder.entries(for: trip, permissions: permissions).isEmpty)
-        #expect(ItineraryBuilder.entries(for: trip, permissions: .all).count == 1)
     }
 }
 

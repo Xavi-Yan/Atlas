@@ -88,14 +88,14 @@ struct MapPanelTests {
     @Test("Opened pages go back one at a time, or straight to the first page")
     func pageStack() {
         let id = UUID()
-        var path: [FriendsRoute] = []
-        path.open(.friend(id))
-        path.open(.friend(id))
+        var path: [MemoriesRoute] = []
+        path.open(.album(id))
+        path.open(.album(id))
         #expect(path.count == 1)
-        path.open(.trip(id))
+        path.open(.trip(id, item: nil))
         path.goBack()
-        #expect(path == [.friend(id)])
-        path.open(.trip(id))
+        #expect(path == [.album(id)])
+        path.open(.trip(id, item: nil))
         path.goToRoot()
         path.goBack()
         #expect(path.isEmpty)
@@ -133,8 +133,6 @@ struct MapPanelTests {
         let area = MapContentBuilder.tripArea(for: trip)
         let japan = CGRect(x: 0.85, y: 0.35, width: 0.06, height: 0.08)
         #expect(!area.isEmpty && area.allSatisfy(japan.contains))
-        // A friend who doesn't share journeys doesn't give them away through the map.
-        #expect(MapContentBuilder.tripArea(for: trip, permissions: SharingPermissions(itinerary: false, stays: true, places: true, dining: true, memories: true)).isEmpty)
 
         let map = MapController()
         map.viewSize = CGSize(width: 402, height: 874)
@@ -142,25 +140,5 @@ struct MapPanelTests {
         #expect(map.camera.zoom > 5)
         map.fit(MapContentBuilder.content(for: trip).allPoints, maxZoom: 12, animated: false)
         #expect(map.camera.zoom < 3)
-    }
-
-    @Test("Sample friends can be brought back once, without the sample trips")
-    func sampleFriendsReturn() throws {
-        let container = try Fixture.container()
-        let context = container.mainContext
-        let today = Fixture.day("2027-02-01")
-        SampleDataSeeder.addSampleFriends(context: context, today: today)
-        SampleDataSeeder.addSampleFriends(context: context, today: today)
-        let friends = try context.fetch(FetchDescriptor<FriendProfile>())
-        let trips = try context.fetch(FetchDescriptor<Trip>())
-        #expect(friends.count == 3)
-        #expect(!trips.isEmpty && trips.allSatisfy { !$0.isMine })
-        // Their travel is not yours, so Footprints stays empty until you mark something done.
-        #expect(FootprintsCalculator.compute(trips: trips.filter(\.isMine), today: today).isEmpty)
-        let mine = Fixture.trip("Kyoto", "2027-01-02", "2027-01-05", in: context)
-        let a = Fixture.place("A", city: "A", cc: "JP", tz: "Asia/Tokyo", lat: 35, lon: 135, in: context)
-        let b = Fixture.place("B", city: "B", cc: "JP", tz: "Asia/Tokyo", lat: 34, lon: 136, in: context)
-        Fixture.journey(mine, .train, from: a, to: b, depart: ("2027-01-02", 9, 0), arrive: ("2027-01-02", 10, 0), in: context)
-        #expect(!FootprintsCalculator.compute(trips: [mine], today: today).isEmpty)
     }
 }

@@ -150,7 +150,6 @@ struct MemoryTests {
         #expect(MemoryLibrary.countText([note]) == "1 note")
         #expect(MemoryLibrary.months([note]).isEmpty && MemoryLibrary.cover(of: c.trip) == nil)
         #expect(MapContentBuilder.photos([note]).isEmpty, "Without a place there is nothing to put on the map")
-        #expect(MapContentBuilder.content(for: c.trip, filter: .memories, permissions: SharingPermissions(itinerary: true, stays: true, places: true, dining: true, memories: false)).markers.allSatisfy { $0.kind == .endpoint })
     }
 
     @Test func everySamplePictureCanBeDrawn() throws {
@@ -159,7 +158,7 @@ struct MemoryTests {
         let keys = Set(try container.mainContext.fetch(FetchDescriptor<MediaAsset>()).compactMap(\.artworkKey))
         #expect(keys.count >= 14)
         for key in keys { #expect(SampleArtwork.image(key)?.size.width == 360, "\(key)") }
-        for trip in try container.mainContext.fetch(FetchDescriptor<Trip>()) where trip.isMine && trip.endDay < Fixture.day("2026-12-28") {
+        for trip in try container.mainContext.fetch(FetchDescriptor<Trip>()) where trip.endDay < Fixture.day("2026-12-28") {
             #expect(MemoryLibrary.cover(of: trip) != nil && trip.memories.count >= 3, "\(trip.name) has an album worth opening")
         }
     }

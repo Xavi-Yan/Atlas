@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Four destinations (Trip, Friends, Memories, Footprints) share the tab bar. "Add Trip" sits apart in its
+/// Three destinations (Trip, Memories, Footprints) share the tab bar. "Add Trip" sits apart in its
 /// own circle and behaves as a button that presents the Create Trip sheet.
 ///
 /// All of them use `MapPanelScreen` and share one `SheetState`, so the panel stays the same
@@ -19,9 +19,6 @@ struct RootTabView: View {
         TabView(selection: tabSelection) {
             Tab("Trip", systemImage: "airplane.departure", value: AppState.TabID.trip) {
                 TripHomeView()
-            }
-            Tab("Friends", systemImage: "person.2.fill", value: AppState.TabID.friends) {
-                FriendsView()
             }
             Tab("Memories", systemImage: "photo.stack.fill", value: AppState.TabID.memories) {
                 MemoriesView()
@@ -71,7 +68,6 @@ struct RootTabView: View {
                     app.isCreatingTrip = true
                 } else if newValue == app.selectedTab {
                     // Tapping the current tab returns to its first page.
-                    if newValue == .friends { app.friendsPath.goToRoot() }
                     if newValue == .memories { app.memoriesPath.goToRoot() }
                     if newValue == .footprints { app.footprintsPath.goToRoot() }
                 } else {

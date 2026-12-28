@@ -32,8 +32,6 @@ struct EditorSheet: View {
                 editor(for: ref)
             case .editTrip:
                 EditTripView(trip: trip)
-            case .share:
-                ShareTripView(trip: trip)
             case .memory(let attachment):
                 MemoryEditorView(trip: trip, attachment: attachment, existing: nil)
             }

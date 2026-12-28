@@ -49,13 +49,6 @@ enum Palette {
     static let mapGrid = map(\.border).opacity(0.28)
     static let mapVisited = footprints.opacity(0.42)
 
-    /// Dark enough for white initials in both appearances.
-    static let friendColors: [Color] = [
-        ink(0xA8443B), ink(0x2F6F8F), ink(0x85610F), ink(0x3F7350), ink(0x6D4F91), ink(0x9C5426),
-    ]
-
-    static func friend(_ index: Int) -> Color { friendColors[abs(index) % friendColors.count] }
-
     private static func ink(_ light: Int, dark: Int? = nil) -> Color {
         Color(uiColor: .dynamic(light: StreetMapStyle.rgb(light), dark: StreetMapStyle.rgb(dark ?? light)))
     }

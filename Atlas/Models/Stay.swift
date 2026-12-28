@@ -14,7 +14,7 @@ final class Stay {
     var checkInTime: Date?
     var checkOutTime: Date?
     var bookingStatusRaw: String = BookingStatus.booked.rawValue
-    // Reservation details are private and never shared with friends.
+    // Reservation details are private: they never leave the device.
     var confirmationCode: String = ""
     var roomDetails: String = ""
     var price: Double?

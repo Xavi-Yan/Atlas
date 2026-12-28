@@ -67,20 +67,6 @@ struct SampleArtwork: View {
                     }
                     ctx.fill(Path(CGRect(x: x + w * 0.06, y: y + h * 0.1, width: w * 0.04, height: h * 0.06)), with: .color(.init(red: 0.1, green: 0.35, blue: 0.75)))
                 }
-            case "city-lights":
-                sky(&ctx, rect, [.init(red: 0.05, green: 0.06, blue: 0.15), .init(red: 0.2, green: 0.12, blue: 0.3)])
-                var seed: UInt64 = 7
-                for i in 0..<9 {
-                    let bw = w * 0.1, bh = h * (0.3 + Double((i * 37) % 40) / 100)
-                    let x = Double(i) * w * 0.11
-                    ctx.fill(Path(CGRect(x: x, y: h - bh, width: bw, height: bh)), with: .color(.init(white: 0.08)))
-                    for wy in stride(from: h - bh + 8, to: h - 6, by: 12) {
-                        for wx in stride(from: x + 5, to: x + bw - 5, by: 9) {
-                            seed = seed &* 6364136223846793005 &+ 1442695040888963407
-                            if seed >> 61 > 3 { ctx.fill(Path(CGRect(x: wx, y: wy, width: 4, height: 5)), with: .color(.yellow.opacity(0.8))) }
-                        }
-                    }
-                }
             case "golden-gate":
                 let red = Color(red: 0.75, green: 0.25, blue: 0.18)
                 sky(&ctx, rect, [.init(red: 0.55, green: 0.74, blue: 0.88), .init(red: 0.93, green: 0.90, blue: 0.84)])
@@ -208,21 +194,6 @@ struct SampleArtwork: View {
                 var flag = Path(); flag.move(to: CGPoint(x: w * 0.735, y: h * 0.56)); flag.addQuadCurve(to: CGPoint(x: w * 0.95, y: h * 0.58), control: CGPoint(x: w * 0.84, y: h * 0.52)); flag.addLine(to: CGPoint(x: w * 0.95, y: h * 0.68)); flag.addQuadCurve(to: CGPoint(x: w * 0.735, y: h * 0.66), control: CGPoint(x: w * 0.84, y: h * 0.62)); flag.closeSubpath()
                 ctx.fill(flag, with: .color(.init(red: 0.12, green: 0.40, blue: 0.75))); ctx.fill(Path(CGRect(x: w * 0.72, y: h * 0.54, width: 6, height: h * 0.32)), with: .color(.white))
                 ctx.fill(Path(CGRect(x: w * 0.735, y: h * 0.60, width: w * 0.215, height: h * 0.018)), with: .color(.white))
-            case "aurora":
-                sky(&ctx, rect, [.init(red: 0.02, green: 0.04, blue: 0.1), .init(red: 0.05, green: 0.12, blue: 0.2)])
-                for band in 0..<3 {
-                    var p = Path()
-                    p.move(to: CGPoint(x: 0, y: h * (0.35 + Double(band) * 0.08)))
-                    for x in stride(from: 0.0, through: w, by: 8) {
-                        p.addLine(to: CGPoint(x: x, y: h * (0.35 + Double(band) * 0.08) + sin(x / 40 + Double(band)) * 18))
-                    }
-                    ctx.stroke(p, with: .color(.green.opacity(0.45 - Double(band) * 0.1)), lineWidth: 26)
-                }
-                var hills = Path()
-                hills.move(to: CGPoint(x: 0, y: h * 0.8)); hills.addLine(to: CGPoint(x: w * 0.3, y: h * 0.68))
-                hills.addLine(to: CGPoint(x: w * 0.55, y: h * 0.78)); hills.addLine(to: CGPoint(x: w * 0.8, y: h * 0.66))
-                hills.addLine(to: CGPoint(x: w, y: h * 0.76)); hills.addLine(to: CGPoint(x: w, y: h)); hills.addLine(to: CGPoint(x: 0, y: h)); hills.closeSubpath()
-                ctx.fill(hills, with: .color(.black))
             default:
                 sky(&ctx, rect, [.init(red: 0.3, green: 0.45, blue: 0.7), .init(red: 0.9, green: 0.75, blue: 0.6)])
                 sun(&ctx, CGPoint(x: w * 0.7, y: h * 0.4), r: h * 0.1, .white)

@@ -37,7 +37,6 @@ struct ThemeTests {
             #expect(contrast(Palette.onColor, color, style) >= 4.5)
         }
         for board in [Palette.night, Palette.wood, Palette.brick, Palette.plum, Palette.forest] { #expect(contrast(Palette.onNight, board, style) >= 4.5) }
-        for color in Palette.friendColors { #expect(contrast(.white, color, style) >= 4.5) }
     }
 
     @Test func mapIsRedrawnWhenTheAppearanceChanges() async throws {

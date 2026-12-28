@@ -16,18 +16,17 @@ struct TripSelection {
 /// 4. Nothing (the UI shows an empty state; past trips remain selectable).
 enum TripSelector {
     static func select(from trips: [Trip], manualID: UUID?, today: DayKey) -> TripSelection {
-        let mine = trips.filter(\.isMine)
-        let active = mine
+        let active = trips
             .filter { $0.lifecycle(today: today) == .active }
             .sorted(by: deterministicOrder)
 
-        if let manualID, let manual = mine.first(where: { $0.id == manualID }) {
+        if let manualID, let manual = trips.first(where: { $0.id == manualID }) {
             return TripSelection(trip: manual, lifecycle: manual.lifecycle(today: today), isManual: true, activeTrips: active)
         }
         if let first = active.first {
             return TripSelection(trip: first, lifecycle: .active, isManual: false, activeTrips: active)
         }
-        let upcoming = mine
+        let upcoming = trips
             .filter { $0.lifecycle(today: today) == .upcoming }
             .sorted(by: deterministicOrder)
         if let next = upcoming.first {
@@ -36,7 +35,7 @@ enum TripSelector {
         return TripSelection(trip: nil, lifecycle: nil, isManual: false, activeTrips: [])
     }
 
-    static func deterministicOrder(_ a: Trip, _ b: Trip) -> Bool {
+    private static func deterministicOrder(_ a: Trip, _ b: Trip) -> Bool {
         if a.startDay != b.startDay { return a.startDay < b.startDay }
         if a.name != b.name { return a.name.localizedStandardCompare(b.name) == .orderedAscending }
         return a.id.uuidString < b.id.uuidString
@@ -44,11 +43,10 @@ enum TripSelector {
 
     /// Trips grouped for the trip picker.
     static func grouped(_ trips: [Trip], today: DayKey) -> (active: [Trip], upcoming: [Trip], past: [Trip]) {
-        let mine = trips.filter(\.isMine)
         return (
-            mine.filter { $0.lifecycle(today: today) == .active }.sorted(by: deterministicOrder),
-            mine.filter { $0.lifecycle(today: today) == .upcoming }.sorted(by: deterministicOrder),
-            mine.filter { $0.lifecycle(today: today) == .past }.sorted { $0.endDay > $1.endDay }
+            trips.filter { $0.lifecycle(today: today) == .active }.sorted(by: deterministicOrder),
+            trips.filter { $0.lifecycle(today: today) == .upcoming }.sorted(by: deterministicOrder),
+            trips.filter { $0.lifecycle(today: today) == .past }.sorted { $0.endDay > $1.endDay }
         )
     }
 }

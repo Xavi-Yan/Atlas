@@ -2,17 +2,16 @@ import SwiftUI
 
 struct StayDetailView: View {
     @Bindable var stay: Stay
-    let isShared: Bool
     let memories: MemoryContext
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             PlaceHeader(symbol: stay.category.symbol, color: Palette.stay,
-                        title: isShared ? "\(stay.category.title) in \(stay.place?.city ?? "town")" : stay.name,
+                        title: stay.name,
                         subtitle: [stay.category.title, stay.place?.locality].compactMap { $0 }.joined(separator: " · "),
                         badge: StatusBadge(text: stay.bookingStatus.title, color: stay.bookingStatus == .completed ? Palette.success : Palette.stay))
 
-            if !isShared && !memories.isReadOnly { ItemActionsView(actions: .make(for: stay), staffSubject: .stay(stay)) }
+            ItemActionsView(actions: .make(for: stay), staffSubject: .stay(stay))
 
             HStack(spacing: 0) {
                 milestone("Check-in", day: stay.checkInDay, time: stay.checkInTime, alignment: .leading)
@@ -27,40 +26,36 @@ struct StayDetailView: View {
             .cardBackground()
 
             if !stay.memories.isEmpty { MemoriesSection(memories: stay.memories, context: memories) }
-            if !isShared {
-                if let place = stay.place {
-                    MiniMapView(content: MapContentBuilder.content(place: place, target: .item(.stay(stay.id)), symbol: stay.category.symbol, color: Palette.stay),
-                                selection: .item(.stay(stay.id)), focusPoints: [MapProjection.project(place.coordinate)], maxZoom: 13.5)
-                }
-                DetailSection(title: "Reservation") {
-                    VStack(spacing: 0) {
-                        InfoRow(symbol: "mappin.and.ellipse", label: "Address", value: stay.place?.address ?? stay.place?.locality ?? "—")
-                        if !stay.roomDetails.isEmpty { RuleLine().padding(.leading, 52); InfoRow(symbol: "bed.double", label: "Room", value: stay.roomDetails) }
-                        if !stay.confirmationCode.isEmpty { RuleLine().padding(.leading, 52); InfoRow(symbol: "lock.fill", label: "Confirmation", value: stay.confirmationCode) }
-                        if let rule = stay.arrivalRule {
-                            RuleLine().padding(.leading, 52)
-                            InfoRow(symbol: "moon.zzz", label: "Arriving after \(Format.time(rule.cutoff(on: stay.checkInDay, in: stay.timeZone), in: stay.timeZone))",
-                                    value: rule.line.isEmpty ? "Tell the hotel" : rule.line)
-                        }
-                        if let price = stay.price { RuleLine().padding(.leading, 52); InfoRow(symbol: "creditcard", label: "Price", value: Format.price(price, currency: stay.currencyCode)) }
-                        if let brand = stay.place?.brand { RuleLine().padding(.leading, 52); InfoRow(symbol: "building.2", label: "Brand", value: brand) }
+            if let place = stay.place {
+                MiniMapView(content: MapContentBuilder.content(place: place, target: .item(.stay(stay.id)), symbol: stay.category.symbol, color: Palette.stay),
+                            selection: .item(.stay(stay.id)), focusPoints: [MapProjection.project(place.coordinate)], maxZoom: 13.5)
+            }
+            DetailSection(title: "Reservation") {
+                VStack(spacing: 0) {
+                    InfoRow(symbol: "mappin.and.ellipse", label: "Address", value: stay.place?.address ?? stay.place?.locality ?? "—")
+                    if !stay.roomDetails.isEmpty { RuleLine().padding(.leading, 52); InfoRow(symbol: "bed.double", label: "Room", value: stay.roomDetails) }
+                    if !stay.confirmationCode.isEmpty { RuleLine().padding(.leading, 52); InfoRow(symbol: "lock.fill", label: "Confirmation", value: stay.confirmationCode) }
+                    if let rule = stay.arrivalRule {
+                        RuleLine().padding(.leading, 52)
+                        InfoRow(symbol: "moon.zzz", label: "Arriving after \(Format.time(rule.cutoff(on: stay.checkInDay, in: stay.timeZone), in: stay.timeZone))",
+                                value: rule.line.isEmpty ? "Tell the hotel" : rule.line)
                     }
-                    .cardBackground()
+                    if let price = stay.price { RuleLine().padding(.leading, 52); InfoRow(symbol: "creditcard", label: "Price", value: Format.price(price, currency: stay.currencyCode)) }
+                    if let brand = stay.place?.brand { RuleLine().padding(.leading, 52); InfoRow(symbol: "building.2", label: "Brand", value: brand) }
                 }
-                Label("Reservation details are private and never shared with friends.", systemImage: "lock")
-                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding).padding(.top, -10)
-                if !stay.notes.isEmpty {
-                    DetailSection(title: "Notes") {
-                        Text(stay.notes).font(.subheadline).padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
-                    }
+                .cardBackground()
+            }
+            Label("Reservation details stay private on this device.", systemImage: "lock")
+                .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding).padding(.top, -10)
+            if !stay.notes.isEmpty {
+                DetailSection(title: "Notes") {
+                    Text(stay.notes).font(.subheadline).padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
                 }
             }
-            if !isShared && !memories.isReadOnly, let trip = stay.trip {
+            if let trip = stay.trip {
                 DocumentsSection(documents: stay.documents, trip: trip, attachment: .stay(stay.id))
             }
-            if !memories.isReadOnly {
-                StatusPickerCard(title: "Status", options: BookingStatus.allCases, label: \.title, selection: $stay.bookingStatus)
-            }
+            StatusPickerCard(title: "Status", options: BookingStatus.allCases, label: \.title, selection: $stay.bookingStatus)
             if let trip = stay.trip { LinkedTripRow(trip: trip) }
             if stay.memories.isEmpty { MemoriesSection(memories: [], context: memories) }
         }

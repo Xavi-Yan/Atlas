@@ -16,14 +16,13 @@ final class Trip {
     var updatedAt: Date = Date()
     var isSample: Bool = false
     var sampleKey: String?
-    /// For trips owned by a friend: what that friend chose to share with you.
+    /// From earlier versions, like `owner` and `participants` (see `FriendProfile`).
     var sharedPermissionsData: Data?
     /// Plan warnings the traveler said are fine (see `PlanWarning.id`).
     var hiddenWarningsData: Data?
     /// See `ReminderSettings`; nil until the traveler opens Reminders.
     var remindersData: Data?
 
-    /// `nil` for the user's own trips; a friend for trips shared with the user.
     var owner: FriendProfile?
 
     @Relationship(deleteRule: .cascade, inverse: \Journey.trip) var journeys: [Journey] = []
@@ -78,13 +77,6 @@ extension Trip {
         get { JSONCoding.decode([TripDestination].self, from: destinationsData) ?? [] }
         set { destinationsData = JSONCoding.encode(newValue) }
     }
-
-    var sharedPermissions: SharingPermissions {
-        get { JSONCoding.decode(SharingPermissions.self, from: sharedPermissionsData) ?? .all }
-        set { sharedPermissionsData = JSONCoding.encode(newValue) }
-    }
-
-    var isMine: Bool { owner == nil }
 
     /// Lifecycle derives from dates only. Individual event statuses are managed separately.
     func lifecycle(today: DayKey) -> TripLifecycle {

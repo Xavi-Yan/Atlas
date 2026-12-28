@@ -5,12 +5,11 @@ import PhotosUI
 /// Compact memory card used in strips.
 struct MemoryCard: View {
     let memory: Memory
-    var showsPhotos = true
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             Group {
-                if showsPhotos, let first = memory.sortedMedia.first {
+                if let first = memory.sortedMedia.first {
                     MediaImageView(asset: first)
                 } else {
                     Palette.forest
@@ -41,40 +40,6 @@ struct MemoryCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Memory: \(memory.title), \(memory.day.longText)")
         .accessibilityAddTraits(.isButton)
-    }
-}
-
-/// A friend's memory: their words only.
-struct SharedMemoryView: View {
-    let memory: Memory
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        AtlasNavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(memory.day.fullText)
-                            .font(.atlas(.subheadline, .regular).italic()).foregroundStyle(Palette.textSecondary)
-                        Text(memory.title)
-                            .font(.system(.largeTitle, design: .serif, weight: .bold))
-                        if let context = memory.contextTitle ?? memory.locationName {
-                            Label(context, systemImage: "mappin.and.ellipse")
-                                .font(.subheadline).foregroundStyle(Palette.textSecondary)
-                        }
-                    }
-                    if !memory.text.isEmpty {
-                        Text(memory.text)
-                            .font(.system(.title3, design: .serif))
-                            .lineSpacing(5)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
-            }
-            .atlasPage()
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-        }
     }
 }
 
@@ -129,8 +94,8 @@ struct MemoryEditorView: View {
                     }
                 }
             } footer: {
-                Text(existing == nil ? "Photos stay on this device and are never shared with friends."
-                     : "To delete a photo, open it and use the ••• menu. Photos stay on this device and are never shared with friends.")
+                Text(existing == nil ? "Photos stay on this device unless you share them."
+                     : "To delete a photo, open it and use the ••• menu. Photos stay on this device unless you share them.")
             }
         }
         .navigationTitle(existing == nil ? "New Memory" : "Edit Memory")

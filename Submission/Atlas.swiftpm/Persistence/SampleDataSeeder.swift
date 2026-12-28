@@ -4,8 +4,8 @@ import SwiftData
 /// Seeds illustrative SAMPLE data exactly once per dataset version.
 ///
 /// Your upcoming trips (Japan, then New York) have fixed dates, so everyone who opens Atlas sees
-/// the same plans still ahead. Past trips and friends' trips are relative to the first launch, so
-/// there is always travel history and a friend traveling now. Every record is flagged `isSample`;
+/// the same plans still ahead. Past trips are relative to the first launch, so there is always recent
+/// travel history. Every record is flagged `isSample`;
 /// flight numbers and schedules are illustrative, not verified live information.
 enum SampleDataSeeder {
     static let datasetVersion = 1
@@ -42,19 +42,8 @@ enum SampleDataSeeder {
         for trip in (try? context.fetch(FetchDescriptor<Trip>(predicate: #Predicate { $0.isSample }))) ?? [] {
             context.delete(trip)
         }
-        for friend in (try? context.fetch(FetchDescriptor<FriendProfile>(predicate: #Predicate { $0.isSample }))) ?? [] {
-            context.delete(friend)
-        }
         try? context.save()
         defaults.removeObject(forKey: defaultsKey)
-    }
-
-    /// Brings back only the fictional friends and the trips they share. Never adds them twice.
-    static func addSampleFriends(context: ModelContext, today: DayKey) {
-        let existing = (try? context.fetchCount(FetchDescriptor<FriendProfile>(predicate: #Predicate { $0.isSample }))) ?? 0
-        guard existing == 0 else { return }
-        seedFriends(Builder(context: context), today: today)
-        try? context.save()
     }
 
     static func seed(context: ModelContext, today: DayKey) {
@@ -64,7 +53,6 @@ enum SampleDataSeeder {
         seedPacificCoast(b, today: today)
         seedLondonParis(b, today: today)
         seedGreece(b, today: today)
-        seedFriends(b, today: today)
     }
 
     // MARK: Japan — the next trip, on fixed dates
@@ -293,84 +281,6 @@ enum SampleDataSeeder {
         b.journey(trip, .flight, "apt-FRA", "apt-IAH", day: d(9), dep: (10, 15), arr: (0, 14, 35), op: "Lufthansa", number: "LH 440", status: .completed)
     }
 
-    // MARK: Friends (fictional sample profiles)
-
-    private static func seedFriends(_ b: Builder, today: DayKey) {
-        let maya = b.friend("Maya Chen", handle: "@maya.sample", home: "San Francisco", color: 0, key: "maya")
-        let leo = b.friend("Leo Okafor", handle: "@leo.sample", home: "Houston", color: 1, key: "leo")
-        let sofia = b.friend("Sofia Marín", handle: "@sofia.sample", home: "Madrid", color: 3, key: "sofia")
-
-        // Maya — active now in Lisbon
-        var s = today.adding(days: -1)
-        let lisbon = b.trip("Lisbon Long Weekend", start: s, end: s.adding(days: 4), key: "maya-lisbon", destinations: ["city-lisbon"], owner: maya,
-                            permissions: SharingPermissions(itinerary: true, stays: true, places: true, dining: true, memories: true))
-        b.journey(lisbon, .flight, "apt-SFO", "apt-LIS", day: s, dep: (13, 0), arr: (1, 9, 5), op: "TAP Air Portugal", number: "TP 238", status: .completed)
-        b.stay(lisbon, "stay-memmo-alfama", in: s.adding(days: 1), out: s.adding(days: 4), status: .booked)
-        b.visit(lisbon, "poi-belem-tower", day: today, time: (10, 0), status: .visited)
-        let pasteis = b.dine(lisbon, "dine-pasteis-belem", day: today, time: (11, 30), status: .visited, rating: 5, dishes: ["Pastel de nata"])
-        b.memory(lisbon, dining: pasteis, "Still warm", "Cinnamon, powdered sugar, and a line around the block that moved surprisingly fast.", day: today, art: ["city-lights"])
-        b.dine(lisbon, "dine-time-out-market", day: today.adding(days: 1), time: (13, 0))
-
-        // Maya — Iceland ring road, last year
-        s = today.adding(days: -300)
-        let iceland = b.trip("Iceland South Coast", start: s, end: s.adding(days: 5), key: "maya-iceland", destinations: ["city-reykjavik", "city-vik"], owner: maya,
-                             permissions: SharingPermissions(itinerary: true, stays: true, places: true, dining: true, memories: true))
-        b.journey(iceland, .flight, "apt-SFO", "apt-KEF", day: s, dep: (15, 0), arr: (1, 6, 20), op: "Icelandair", number: "FI 864", status: .completed)
-        b.stay(iceland, "stay-hotel-borg", in: s.adding(days: 1), out: s.adding(days: 2), status: .completed)
-        b.visit(iceland, "poi-hallgrimskirkja", day: s.adding(days: 1), status: .visited)
-        b.dine(iceland, "dine-baejarins", day: s.adding(days: 1), status: .visited, rating: 4)
-        b.journey(iceland, .drive, "city-reykjavik", "city-vik", day: s.adding(days: 2), op: "", number: "Route 1", status: .completed,
-                  extra: [(64.2559, -21.1299), (64.3271, -20.1199), (63.95, -20.50), (63.5321, -19.5114)])
-        b.visit(iceland, "poi-thingvellir", day: s.adding(days: 2), status: .visited)
-        b.visit(iceland, "poi-gullfoss", day: s.adding(days: 2), status: .visited)
-        b.visit(iceland, "poi-skogafoss", day: s.adding(days: 2), status: .visited)
-        b.stay(iceland, "stay-vik-guesthouse", in: s.adding(days: 2), out: s.adding(days: 3), status: .completed)
-        b.visit(iceland, "poi-reynisfjara", day: s.adding(days: 3), status: .visited)
-        b.journey(iceland, .drive, "city-vik", "city-hofn", day: s.adding(days: 3), op: "", number: "Route 1", status: .completed,
-                  extra: [(63.79, -18.06), (64.0784, -16.2306)])
-        b.visit(iceland, "poi-jokulsarlon", day: s.adding(days: 3), status: .visited)
-        let aurora = b.stay(iceland, "stay-hofn-cottages", in: s.adding(days: 3), out: s.adding(days: 5), status: .completed)
-        b.memory(iceland, stay: aurora, "Northern lights", "Green ribbons over the harbour at 1 a.m. Nobody slept.", day: s.adding(days: 4), art: ["aurora"], favorite: true)
-        b.journey(iceland, .flight, "apt-KEF", "apt-SFO", day: s.adding(days: 5), dep: (17, 0), arr: (0, 19, 10), op: "Icelandair", number: "FI 863", status: .completed)
-
-        // Leo — upcoming Mexico City (itinerary and places only)
-        s = today.adding(days: 10)
-        let cdmx = b.trip("Mexico City", start: s, end: s.adding(days: 5), key: "leo-cdmx", destinations: ["city-mexicocity"], owner: leo,
-                          permissions: SharingPermissions(itinerary: true, stays: false, places: true, dining: false, memories: false))
-        b.journey(cdmx, .flight, "apt-IAH", "apt-MEX", day: s, dep: (9, 40), arr: (0, 12, 5), op: "Aeroméxico", number: "AM 659", status: .booked)
-        b.stay(cdmx, "stay-condesa-df", in: s, out: s.adding(days: 5), status: .booked)
-        b.visit(cdmx, "poi-frida-kahlo", day: s.adding(days: 1), time: (10, 0))
-        b.visit(cdmx, "poi-teotihuacan", day: s.adding(days: 2), time: (7, 0))
-        b.dine(cdmx, "dine-contramar", day: s.adding(days: 1), time: (14, 0))
-        b.journey(cdmx, .flight, "apt-MEX", "apt-IAH", day: s.adding(days: 5), dep: (15, 30), arr: (0, 18, 5), op: "Aeroméxico", number: "AM 660", status: .booked)
-
-        // Leo — Seoul & Busan, earlier this year
-        s = today.adding(days: -160)
-        let korea = b.trip("Seoul & Busan", start: s, end: s.adding(days: 7), key: "leo-korea", destinations: ["city-seoul", "city-busan"], owner: leo,
-                           permissions: SharingPermissions(itinerary: true, stays: false, places: true, dining: false, memories: false))
-        b.journey(korea, .flight, "apt-IAH", "apt-ICN", day: s, dep: (11, 20), arr: (1, 16, 10), op: "Korean Air", number: "KE 950", status: .completed)
-        b.visit(korea, "poi-gyeongbokgung", day: s.adding(days: 2), status: .visited)
-        b.journey(korea, .train, "stn-seoul-station", "stn-busan-station", day: s.adding(days: 4), dep: (9, 0), arr: (0, 11, 40), op: "Korail", number: "KTX 107", status: .completed,
-                  extra: [(36.33, 127.43), (35.88, 128.63)])
-        b.visit(korea, "poi-gamcheon", day: s.adding(days: 5), status: .visited)
-        b.journey(korea, .flight, "apt-PUS", "apt-ICN", day: s.adding(days: 7), dep: (8, 0), arr: (0, 9, 5), op: "Korean Air", number: "KE 1402", status: .completed)
-        b.journey(korea, .flight, "apt-ICN", "apt-IAH", day: s.adding(days: 7), dep: (11, 0), arr: (0, 10, 5), op: "Korean Air", number: "KE 949", status: .completed)
-
-        // Sofia — Amsterdam & Brussels by train, a few months ago
-        s = today.adding(days: -75)
-        let benelux = b.trip("Amsterdam & Brussels", start: s, end: s.adding(days: 4), key: "sofia-benelux", destinations: ["city-amsterdam", "city-brussels"], owner: sofia,
-                             permissions: SharingPermissions(itinerary: true, stays: true, places: true, dining: true, memories: false))
-        b.journey(benelux, .flight, "apt-MAD", "apt-AMS", day: s, dep: (7, 5), arr: (0, 9, 40), op: "KLM", number: "KL 1700", status: .completed)
-        b.stay(benelux, "stay-pulitzer-amsterdam", in: s, out: s.adding(days: 2), status: .completed)
-        b.visit(benelux, "poi-rijksmuseum", day: s.adding(days: 1), status: .visited)
-        b.dine(benelux, "dine-foodhallen", day: s.adding(days: 1), status: .visited, rating: 4)
-        b.journey(benelux, .train, "stn-amsterdam-centraal", "stn-bruxelles-midi", day: s.adding(days: 2), dep: (10, 15), arr: (0, 12, 7), op: "Eurostar", number: "9314", status: .completed,
-                  extra: [(52.31, 4.76), (51.92, 4.47), (51.22, 4.42)])
-        b.stay(benelux, "stay-hotel-amigo", in: s.adding(days: 2), out: s.adding(days: 4), status: .completed)
-        b.visit(benelux, "poi-grand-place", day: s.adding(days: 2), status: .visited)
-        b.journey(benelux, .flight, "apt-BRU", "apt-MAD", day: s.adding(days: 4), dep: (18, 0), arr: (0, 20, 15), op: "Iberia", number: "IB 3205", status: .completed)
-    }
-
     // MARK: Builder
 
     @MainActor
@@ -408,14 +318,12 @@ enum SampleDataSeeder {
 
         @discardableResult
         func trip(_ name: String, start: DayKey, end: DayKey, key: String, purpose: TripPurpose = .personal,
-                  destinations: [String], owner: FriendProfile? = nil, permissions: SharingPermissions? = nil) -> Trip {
+                  destinations: [String]) -> Trip {
             let trip = Trip(name: name, start: start, end: end, purpose: purpose,
                             destinations: destinations.compactMap { catalog.entry(id: $0)?.destination })
             trip.isSample = true
             trip.sampleKey = key
             context.insert(trip)
-            trip.owner = owner
-            if let permissions { trip.sharedPermissions = permissions }
             return trip
         }
 
@@ -514,14 +422,6 @@ enum SampleDataSeeder {
                 asset.memory = m
             }
             return m
-        }
-
-        func friend(_ name: String, handle: String, home: String, color: Int, key: String) -> FriendProfile {
-            let f = FriendProfile(name: name, handle: handle, homeCity: home, colorIndex: color)
-            f.isSample = true
-            f.sampleKey = key
-            context.insert(f)
-            return f
         }
     }
 }

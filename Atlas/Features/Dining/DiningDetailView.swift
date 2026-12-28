@@ -3,7 +3,6 @@ import SwiftUI
 /// The record of one dining experience: information first, not an advert.
 struct DiningDetailView: View {
     @Bindable var dining: DiningVisit
-    let isShared: Bool
     let memories: MemoryContext
 
     var body: some View {
@@ -14,7 +13,7 @@ struct DiningDetailView: View {
                         badge: StatusBadge(text: dining.status == .planned ? (dining.reservationReference.isEmpty ? "Planned" : "Reserved") : dining.status.title,
                                            color: dining.status == .visited ? Palette.success : (dining.status == .skipped ? Palette.textSecondary : Palette.dining)))
 
-            if !isShared && !memories.isReadOnly { ItemActionsView(actions: .make(for: dining)) }
+            ItemActionsView(actions: .make(for: dining))
 
             InfoGrid(items: [
                 InfoItem(label: "Date", value: dining.day.weekdayText),
@@ -22,32 +21,24 @@ struct DiningDetailView: View {
                 InfoItem(label: "Party", value: dining.partySize.map { "\($0)" } ?? ""),
                 InfoItem(label: "Price", value: dining.priceText ?? ""),
                 InfoItem(label: "Cuisine", value: dining.place?.cuisine ?? ""),
-                InfoItem(label: "Reference", value: isShared ? "" : dining.reservationReference, monospaced: true),
+                InfoItem(label: "Reference", value: dining.reservationReference, monospaced: true),
             ])
 
             if !dining.memories.isEmpty { MemoriesSection(memories: dining.memories, context: memories) }
             if dining.status == .visited || dining.rating != nil {
                 DetailSection(title: "Your Rating") {
                     HStack {
-                        if memories.isReadOnly {
-                            RatingView(rating: dining.rating ?? 0).font(.title3)
-                        } else {
-                            RatingPicker(rating: $dining.rating)
-                        }
+                        RatingPicker(rating: $dining.rating)
                         Spacer()
-                        if !memories.isReadOnly {
-                            Button {
-                                dining.isFavorite.toggle()
-                            } label: {
-                                Label(dining.isFavorite ? "Favorite" : "Mark Favorite", systemImage: dining.isFavorite ? "heart.fill" : "heart")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(dining.isFavorite ? Palette.dining : Palette.textSecondary)
-                            }
-                            .buttonStyle(.plain)
-                            .sensoryFeedback(.impact(weight: .light), trigger: dining.isFavorite)
-                        } else if dining.isFavorite {
-                            Label("Favorite", systemImage: "heart.fill").foregroundStyle(Palette.dining).font(.subheadline.weight(.semibold))
+                        Button {
+                            dining.isFavorite.toggle()
+                        } label: {
+                            Label(dining.isFavorite ? "Favorite" : "Mark Favorite", systemImage: dining.isFavorite ? "heart.fill" : "heart")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(dining.isFavorite ? Palette.dining : Palette.textSecondary)
                         }
+                        .buttonStyle(.plain)
+                        .sensoryFeedback(.impact(weight: .light), trigger: dining.isFavorite)
                     }
                     .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
                     .cardBackground()
@@ -76,13 +67,11 @@ struct DiningDetailView: View {
                             selection: .item(.dining(dining.id)), focusPoints: [MapProjection.project(place.coordinate)], maxZoom: 14)
             }
 
-            if !isShared && !memories.isReadOnly, let trip = dining.trip {
+            if let trip = dining.trip {
                 DocumentsSection(documents: dining.documents, trip: trip, attachment: .dining(dining.id))
             }
-            if !memories.isReadOnly {
-                StatusPickerCard(title: "Status", options: VisitStatus.allCases, label: \.title, selection: $dining.status)
-            }
-            if !isShared && !dining.notes.isEmpty {
+            StatusPickerCard(title: "Status", options: VisitStatus.allCases, label: \.title, selection: $dining.status)
+            if !dining.notes.isEmpty {
                 DetailSection(title: "Notes") {
                     Text(dining.notes).font(.subheadline).padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
                 }
@@ -96,8 +85,8 @@ struct DiningDetailView: View {
     }
 
     private var historyText: String? {
-        guard !isShared, let place = dining.place else { return nil }
-        let visited = place.diningVisits.filter { $0.status == .visited && $0.trip?.isMine == true }.count
+        guard let place = dining.place else { return nil }
+        let visited = place.diningVisits.filter { $0.status == .visited }.count
         guard visited > (dining.status == .visited ? 1 : 0) else { return nil }
         return "You've eaten here \(Format.count(visited, "time")) across your trips."
     }

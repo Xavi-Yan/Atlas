@@ -4,7 +4,6 @@ import SwiftUI
 /// operator & vehicle → additional information → memories.
 struct JourneyDetailView: View {
     @Bindable var journey: Journey
-    let isShared: Bool
     let memories: MemoryContext
 
     var body: some View {
@@ -13,13 +12,13 @@ struct JourneyDetailView: View {
             RouteHeader(originCode: code(journey.origin), originName: journey.origin?.name ?? "Origin",
                         destinationCode: code(journey.destination), destinationName: journey.destination?.name ?? "Destination",
                         symbol: journey.mode.symbol, color: journey.mode.color)
-            if !memories.isReadOnly, let trip = journey.trip {
+            if let trip = journey.trip {
                 ItemActionsView(actions: .make(for: journey), staffSubject: .journey(journey))
                 PlansChangedSection(journey: journey, trip: trip)
             }
             schedule
             if !journey.memories.isEmpty { MemoriesSection(memories: journey.memories, context: memories) }
-            if !memories.isReadOnly, let trip = journey.trip {
+            if let trip = journey.trip {
                 DocumentsSection(documents: journey.documents, trip: trip, attachment: .journey(journey.id))
             }
             routeMap
@@ -37,7 +36,7 @@ struct JourneyDetailView: View {
                     .cardBackground()
                 }
             }
-            if !isShared && (!journey.bookingReference.isEmpty || !journey.notes.isEmpty) {
+            if !journey.bookingReference.isEmpty || !journey.notes.isEmpty {
                 DetailSection(title: "Additional Information") {
                     VStack(alignment: .leading, spacing: 0) {
                         if !journey.bookingReference.isEmpty {
@@ -51,11 +50,9 @@ struct JourneyDetailView: View {
                     .cardBackground()
                 }
             }
-            if !memories.isReadOnly {
-                StatusPickerCard(title: "Status", options: JourneyStatus.allCases, label: \.title, selection: $journey.status)
-                Text("You set this status. Atlas never marks a journey complete on its own and doesn't show live operational data.")
-                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding).padding(.top, -10)
-            }
+            StatusPickerCard(title: "Status", options: JourneyStatus.allCases, label: \.title, selection: $journey.status)
+            Text("You set this status. Atlas never marks a journey complete on its own and doesn't show live operational data.")
+                .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding).padding(.top, -10)
             if let trip = journey.trip {
                 LinkedTripRow(trip: trip)
             }

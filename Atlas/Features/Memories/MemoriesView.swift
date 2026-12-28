@@ -9,11 +9,10 @@ nonisolated enum MemoriesRoute: Hashable {
 /// Every photo and note from your trips, on the same map-and-panel layout as the other tabs.
 struct MemoriesView: View {
     @Environment(AppState.self) private var app
-    @Query(sort: \Trip.startDayKey, order: .reverse) private var allTrips: [Trip]
+    @Query(sort: \Trip.startDayKey, order: .reverse) private var trips: [Trip]
 
     var body: some View {
         @Bindable var app = app
-        let trips = allTrips.filter(\.isMine)
         PanelStack(path: $app.memoriesPath) {
             MemoriesHomeView(trips: trips)
         } page: { route in
@@ -27,7 +26,7 @@ struct MemoriesView: View {
             }
         }
         // Close pages whose trip was deleted (for example by Reset Sample Data).
-        .onChange(of: allTrips.map(\.id)) { _, ids in
+        .onChange(of: trips.map(\.id)) { _, ids in
             let existing = Set(ids)
             app.memoriesPath.removeAll {
                 switch $0 {
@@ -265,8 +264,6 @@ private struct AlbumView: View {
 /// The days of a trip that have memories. Used by the Memories tab and by the trip's own Memories filter.
 struct AlbumDays: View {
     let trip: Trip
-    /// Friends see words, never photos.
-    var showsPhotos = true
     let onOpen: (MemoryItem) -> Void
     let onOpenRecord: (ItineraryRef) -> Void
 
@@ -276,7 +273,7 @@ struct AlbumDays: View {
                 header(day)
                     .padding(.bottom, -6)
                 ForEach(day.memories) { memory in
-                    MemoryBlock(memory: memory, showsPhotos: showsPhotos, onOpen: onOpen, onOpenRecord: onOpenRecord)
+                    MemoryBlock(memory: memory, onOpen: onOpen, onOpenRecord: onOpenRecord)
                 }
             }
         }
@@ -302,7 +299,6 @@ struct AlbumDays: View {
 
 private struct MemoryBlock: View {
     let memory: Memory
-    let showsPhotos: Bool
     let onOpen: (MemoryItem) -> Void
     let onOpenRecord: (ItineraryRef) -> Void
 
@@ -321,7 +317,7 @@ private struct MemoryBlock: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens it in the trip")
             }
-            if showsPhotos, !memory.media.isEmpty { PhotoGrid(items: items, onOpen: onOpen) }
+            if !memory.media.isEmpty { PhotoGrid(items: items, onOpen: onOpen) }
             if hasWords {
                 Button { onOpen(items[0]) } label: { words }.buttonStyle(.plain)
             }
@@ -329,7 +325,7 @@ private struct MemoryBlock: View {
     }
 
     /// A title that only repeats the place, as on imported photos, adds nothing.
-    private var hasWords: Bool { !memory.text.isEmpty || (memory.title != memory.contextTitle && memory.record != nil) || memory.media.isEmpty || !showsPhotos }
+    private var hasWords: Bool { !memory.text.isEmpty || (memory.title != memory.contextTitle && memory.record != nil) || memory.media.isEmpty }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -342,10 +338,10 @@ private struct MemoryBlock: View {
             }
         }
         .multilineTextAlignment(.leading)
-        .padding(.horizontal, memory.media.isEmpty || !showsPhotos ? Metrics.cardPadding : 0)
-        .padding(.vertical, memory.media.isEmpty || !showsPhotos ? 14 : 0)
+        .padding(.horizontal, memory.media.isEmpty ? Metrics.cardPadding : 0)
+        .padding(.vertical, memory.media.isEmpty ? 14 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { if memory.media.isEmpty || !showsPhotos { Color.clear.cardBackground() } }
+        .background { if memory.media.isEmpty { Color.clear.cardBackground() } }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
