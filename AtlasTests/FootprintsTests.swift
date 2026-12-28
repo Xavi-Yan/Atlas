@@ -83,6 +83,66 @@ struct FootprintsTests {
         #expect(stats.totalNights == 8)
     }
 
+    @Test func distanceIsShownByYearOrByMonth() throws {
+        let context = ModelContext(try Fixture.container())
+        let a = Fixture.place("A", kind: .airport, city: "A", cc: "US", tz: "UTC", lat: 20, lon: 5, in: context)
+        let b = Fixture.place("B", kind: .airport, city: "B", cc: "US", tz: "UTC", lat: 20, lon: 15, in: context)
+        var trips: [Trip] = []
+        for (day, year) in [("2019-05-01", "2019"), ("2024-03-02", "2024"), ("2024-03-09", "2024"), ("2027-05-01", "2027")] {
+            let trip = Fixture.trip(year, day, day, in: context)
+            Fixture.journey(trip, .flight, from: a, to: b, depart: (day, 9, 0), arrive: (day, 11, 0), in: context).aircraft = "Boeing 787-9"
+            trips.append(trip)
+        }
+        let all = FootprintsCalculator.compute(trips: trips, today: today)
+        #expect(all.distanceBars.map(\.label) == ["2022", "2023", "2024", "2025", "2026", "2027"], "The last six years, with the empty ones")
+        #expect(all.distanceBars.map { $0.km > 0 } == [false, false, true, false, false, true])
+        #expect(all.timeOnTheWay == "8 hours on the way")
+        trips[0].journeys[0].arrivalTime = nil
+        #expect(FootprintsCalculator.compute(trips: trips, today: today).timeOnTheWay == "Over 6 hours on the way")
+        #expect(all.topAircraft.map(\.count) == [4])
+        #expect(all.journeys.map(\.departureDayKey) == ["2027-05-01", "2024-03-09", "2024-03-02", "2019-05-01"], "The latest first")
+
+        let year = FootprintsCalculator.compute(trips: trips, year: 2024, today: today)
+        #expect(year.distanceBars.count == 12)
+        #expect(year.distanceBars.filter { $0.km > 0 }.map(\.id) == [3])
+        #expect(abs(year.distanceBars[2].km - year.totalDistanceKm) < 0.01)
+        #expect(FootprintsCalculator.compute(trips: [], today: today).distanceBars.isEmpty)
+        #expect(Format.distanceNumber(km: 1609.344, locale: Locale(identifier: "en_US")) == "1,000")
+        #expect(Format.distanceNumber(km: 1609.344, locale: Locale(identifier: "fr_FR")).filter(\.isNumber) == "1609")
+    }
+
+    @Test func everyNightHasAWindowUntilThereAreTooMany() {
+        func groups(_ nights: [(String, Int)]) -> [StayGroup] { nights.map { StayGroup(name: $0.0, stays: 1, nights: $0.1) } }
+        let few = HotelWindows(groups: groups([("Marriott", 3), ("IHG", 3), ("Airbnb", 1), ("Other", 13)]))
+        #expect(few.lit.count == 20 && few.nightsPerWindow == 1 && few.columns == 5 && few.rows == 4)
+        #expect(few.lit.filter { $0 == "Other" }.count == 13)
+        let many = HotelWindows(groups: groups([("Marriott", 700), ("Airbnb", 2)]))
+        #expect(many.nightsPerWindow == 15 && many.lit.count <= HotelWindows.most)
+        #expect(many.lit.filter { $0 == "Airbnb" }.count == 1, "Two nights still show")
+        #expect(HotelWindows(groups: []).rows == 1)
+
+        #expect(PlateStack.plates(for: 3, most: 3) == 3)
+        #expect(PlateStack.plates(for: 40, most: 40) == PlateStack.tallest && PlateStack.plates(for: 1, most: 40) == 1)
+        #expect(PlateStack.plates(for: 0, most: 5) == 0)
+    }
+
+    @Test func outlinesLeaveOutFarawayTerritories() throws {
+        func box(_ code: String) throws -> (west: Double, east: Double, south: Double, north: Double) {
+            let rect = try #require(CountryOutline.path(for: code)).boundingRect
+            let a = MapProjection.unproject(CGPoint(x: rect.minX, y: rect.maxY)), b = MapProjection.unproject(CGPoint(x: rect.maxX, y: rect.minY))
+            return (a.longitude, b.longitude, a.latitude, b.latitude)
+        }
+        let us = try box("US")
+        #expect(us.west > -130 && us.north < 50, "Without Alaska and Hawaii")
+        let france = try box("FR")
+        #expect(france.west > -6 && france.south > 41 && france.south < 42, "With Corsica, without French Guiana")
+        let japan = try box("JP")
+        #expect(japan.north > 45 && japan.south < 32, "All four main islands")
+        let greece = try box("GR")
+        #expect(greece.south < 35.5, "With Crete")
+        #expect(CountryOutline.path(for: "XX") == nil)
+    }
+
     @Test func staysAreGroupedByBrand() throws {
         let context = ModelContext(try Fixture.container())
         let trip = Fixture.trip("T", "2027-06-01", "2027-06-20", in: context)
@@ -105,8 +165,10 @@ struct FootprintsTests {
 
         let stats = FootprintsCalculator.compute(trips: [trip], today: today)
         #expect(stats.stayGroups.map(\.name) == ["Hyatt", "Airbnb", "Other"], "Other comes last, even with the most stays")
-        #expect(stats.stayGroups.first?.stays == 2 && stats.stayGroups.first?.places == ["Hyatt Regency Tokyo"])
-        #expect(stats.stayGroups.last?.places == ["Hotel Zephyr", "Hiiragiya", "Signiel"])
+        #expect(stats.stayedPlaces.count == stats.uniqueStays)
+        #expect(stats.stayGroups.first?.places.first?.stays.map(\.checkInDayKey) == ["2027-06-10", "2027-06-01"], "The latest stay first")
+        #expect(stats.stayGroups.first?.stays == 2 && stats.stayGroups.first?.places.map(\.place.name) == ["Hyatt Regency Tokyo"])
+        #expect(stats.stayGroups.last?.places.map(\.place.name) == ["Hiiragiya", "Signiel", "Hotel Zephyr"])
         #expect(stats.stayGroups.map(\.stays).reduce(0, +) == stats.stayCount && stats.stayGroups.map(\.nights).reduce(0, +) == stats.totalNights, "The list adds up to the numbers above it")
         #expect(stats.plannedStays == 1, "Booked counts as planned; cancelled doesn't")
         #expect(FootprintsCalculator.compute(trips: [trip], year: 2026, today: today).plannedStays == 0)

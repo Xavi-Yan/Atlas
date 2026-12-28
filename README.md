@@ -51,7 +51,7 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 | **Lists and Reminders** | Packing and before-you-go lists suggested from the trip itself. Reminders for check-in, leaving, plans with a time and unfinished lists, delivered by iOS without a connection. |
 | **Friends** | The same map-and-panel layout, showing fictional friends' shared trips, sharing permissions, and a privacy explainer. |
 | **Add Trip** (the separate + button) | A native sheet with destination search, validated dates and an automatic name. |
-| **Footprints** | The same layout: every route and visited country on the map, with a panel of statistics for transport, stays, places and dining, with a year filter. Everything is computed from saved records. |
+| **Footprints** | The same layout: every route and visited country on the map, and a card with a number and a graph for journeys, stays, food, countries, places and trips. Each opens its own page: a globe and past journeys, a key rack, a restaurant bill, country shapes, a sheet of stamps. A year filter applies to all of them. Everything is computed from saved records. |
 
 ## Swift Student Challenge package
 

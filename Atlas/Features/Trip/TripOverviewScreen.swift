@@ -45,6 +45,8 @@ struct TripOverviewScreen: View {
     let mode: TripScreenMode
     /// Returns to the page this trip was opened from; nil on the Trip tab itself.
     let onBack: (() -> Void)?
+    /// The item another page sent the reader to; Back returns to that page instead of the itinerary.
+    private let initialItem: ItineraryRef?
 
     @Environment(AppState.self) private var app
     @Environment(\.modelContext) private var context
@@ -73,6 +75,7 @@ struct TripOverviewScreen: View {
         self.trip = trip
         self.mode = mode
         self.onBack = onBack
+        self.initialItem = initialItem
         _detailRef = State(initialValue: initialItem)
         _selection = State(initialValue: initialItem.map(MapTarget.item))
     }
@@ -331,6 +334,7 @@ struct TripOverviewScreen: View {
     }
 
     private func closeDetail() {
+        if let onBack, let initialItem, detailRef == initialItem { return onBack() }
         withAnimation(.snappy(duration: 0.3)) { detailRef = nil }
     }
 

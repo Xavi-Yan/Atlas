@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 nonisolated enum FootprintsRoute: Hashable {
+    case topic(FootprintsTopic)
     case trip(UUID, item: ItineraryRef? = nil)
 }
 
@@ -9,14 +10,19 @@ nonisolated enum FootprintsRoute: Hashable {
 struct FootprintsView: View {
     @Environment(AppState.self) private var app
     @Query(sort: \Trip.startDayKey) private var allTrips: [Trip]
+    /// Shared by the front page and the pages behind its cards.
+    @State private var year: Int?
 
     var body: some View {
         @Bindable var app = app
         PanelStack(path: $app.footprintsPath) {
-            FootprintsHomeView(trips: allTrips.filter(\.isMine))
+            FootprintsHomeView(trips: allTrips.filter(\.isMine), year: $year)
                 .tint(Palette.footprints)
         } page: { route in
             switch route {
+            case .topic(let topic):
+                FootprintsTopicPage(topic: topic, trips: allTrips.filter(\.isMine), year: $year)
+                    .tint(Palette.footprints)
             case .trip(let id, let item):
                 if let trip = allTrips.first(where: { $0.id == id }) {
                     TripOverviewScreen(trip: trip, mode: .pushed, initialItem: item) { app.footprintsPath.goBack() }
@@ -28,6 +34,7 @@ struct FootprintsView: View {
             let existing = Set(ids)
             app.footprintsPath.removeAll {
                 switch $0 {
+                case .topic: false
                 case .trip(let id, _): !existing.contains(id)
                 }
             }
@@ -38,10 +45,10 @@ struct FootprintsView: View {
 /// Everything here is computed from persisted records.
 private struct FootprintsHomeView: View {
     let trips: [Trip]
+    @Binding var year: Int?
 
     @Environment(AppState.self) private var app
     @State private var map = MapController()
-    @State private var year: Int?
     @State private var selection: MapTarget?
     @State private var showingAbout = false
 
@@ -68,7 +75,7 @@ private struct FootprintsHomeView: View {
                            onClose: { withAnimation(.snappy) { selection = nil } })
             }
         } panel: { bottomInset in
-            header(stats: stats, years: years)
+            header(stats: stats)
             if stats.isEmpty {
                 EmptyPage(tab: .footprints, bottomInset: bottomInset) {
                     if trips.isEmpty {
@@ -81,7 +88,9 @@ private struct FootprintsHomeView: View {
                     }
                 }
             } else {
-                PanelScroll(bottomInset: bottomInset) { statistics(stats) }
+                PanelScroll(bottomInset: bottomInset) {
+                    FootprintsCards(stats: stats) { app.footprintsPath.open(.topic($0)) }
+                }
             }
         }
         .onChange(of: year) { _, _ in
@@ -90,56 +99,22 @@ private struct FootprintsHomeView: View {
         }
         .onChange(of: years) { _, years in
             // The last trip of the selected year was deleted or reopened.
-            if let year, !years.contains(year) { select(year: nil) }
+            if let year, !years.contains(year) { self.year = nil }
         }
         .onChange(of: stats.journeyCount) { _, _ in fit(animated: true) }
         .onChange(of: stats.isEmpty) { _, _ in fit(animated: true) }
         .sheet(isPresented: $showingAbout) { AboutView() }
     }
 
-    @ViewBuilder
-    private func statistics(_ stats: FootprintsStats) -> some View {
-        HeadlineGrid(items: [
-            ("Countries", "\(stats.countryCount)", "globe"),
-            ("Cities", "\(stats.cityCount)", "building.2"),
-            ("Trips", "\(stats.completedTrips.count)", "suitcase.rolling"),
-            ("Journeys", "\(stats.journeyCount)", "point.topleft.down.to.point.bottomright.curvepath"),
-        ])
-        TransportStatsSection(stats: stats)
-        StayStatsSection(stats: stats)
-        PlaceStatsSection(stats: stats)
-        DiningStatsSection(stats: stats)
-        CountriesSection(stats: stats)
-        TripsByYearSection(trips: stats.completedTrips) { app.footprintsPath.open(.trip($0.id)) }
-        Text("Counts include only items you've marked Completed, Stayed or Visited. Connections are listed as transit stops, not visits.")
-            .font(.caption)
-            .foregroundStyle(Palette.textSecondary)
-    }
-
-    private func header(stats: FootprintsStats, years: [Int]) -> some View {
-        let tripCount = stats.completedTrips.count
-        return PanelHeader(eyebrow: year.map { "In \($0)" } ?? "All time", eyebrowColor: Palette.footprints, title: "Footprints",
-                           subtitle: stats.isEmpty ? "Only travel you've marked done" : tripCount == 0 ? "No completed trips yet"
-                               : "\(Format.count(tripCount, "trip")) · \(Format.distance(km: stats.totalDistanceKm))",
-                           detail: stats.isEmpty ? nil : "Only travel you've marked done") {
+    private func header(stats: FootprintsStats) -> some View {
+        PanelHeader(eyebrow: year.map { "In \(String($0))" } ?? "All time", eyebrowColor: Palette.footprints, title: "Footprints",
+                    subtitle: "Only travel you've marked done") {
             Button { showingAbout = true } label: { PanelIcon(symbol: "info") }
                 .buttonStyle(.plain)
                 .accessibilityLabel("About Atlas")
         } chips: {
-            if !years.isEmpty {
-                PanelChipRow(spacing: 20) {
-                    PanelChip(title: "All Time", isSelected: year == nil) { select(year: nil) }
-                    ForEach(years, id: \.self) { y in
-                        PanelChip(title: String(y), isSelected: year == y) { select(year: y) }
-                    }
-                }
-                .sensoryFeedback(.selection, trigger: year)
-            }
+            FootprintsYears(year: $year, trips: trips)
         }
-    }
-
-    private func select(year newYear: Int?) {
-        withAnimation(.snappy) { year = newYear }
     }
 
     private func fit(animated: Bool) {
@@ -183,32 +158,6 @@ struct HeadlineGrid: View {
                 .accessibilityElement(children: .combine)
             }
         }
-    }
-}
-
-struct StatTile: View {
-    let value: String
-    let label: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.atlas(.title3).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct StatTileRow: View {
-    let tiles: [(String, String)]
-
-    var body: some View {
-        HStack(alignment: .top) {
-            ForEach(tiles, id: \.1) { StatTile(value: $0.0, label: $0.1) }
-        }
-        .padding(14)
-        .cardBackground()
     }
 }
 
@@ -279,228 +228,6 @@ struct EmptyStatNote: View {
 }
 
 // MARK: - Sections
-
-struct TransportStatsSection: View {
-    let stats: FootprintsStats
-
-    var body: some View {
-        DetailSection(title: "Transportation") {
-            VStack(spacing: 10) {
-                StatTileRow(tiles: [
-                    (Format.distance(km: stats.totalDistanceKm), "Total distance"),
-                    (String(format: "%.1f×", stats.totalDistanceKm / 40_075), "Around Earth"),
-                    (stats.timeInTransit > 0 ? Format.duration(stats.timeInTransit) : "—", "In transit"),
-                ])
-                if stats.journeyCount == 0 {
-                    EmptyStatNote(text: "Completed journeys will appear here.")
-                } else {
-                    let maxDistance = TravelMode.allCases.map { stats.distanceByMode[$0] ?? 0 }.max() ?? 0
-                    VStack(spacing: 14) {
-                        ForEach(TravelMode.allCases) { mode in
-                            let count = stats.journeysByMode[mode] ?? 0
-                            BarRow(title: "\(mode.pluralTitle) · \(count)", symbol: mode.symbol, value: stats.distanceByMode[mode] ?? 0,
-                                   maxValue: maxDistance, valueText: count == 0 ? "None yet" : Format.distance(km: stats.distanceByMode[mode] ?? 0), color: mode.color)
-                                .opacity(count == 0 ? 0.45 : 1)
-                        }
-                    }
-                    .padding(14)
-                    .cardBackground()
-                }
-                if !stats.topOperators.isEmpty {
-                    Text("Favorite Airlines & Operators").sectionLabelStyle().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 6)
-                    RankedList(items: stats.topOperators, unit: { Format.count($0, "trip") })
-                }
-                if !stats.topAirports.isEmpty {
-                    Text("Most-Used Airports").sectionLabelStyle().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 6)
-                    RankedList(items: stats.topAirports, unit: { Format.count($0, "flight") })
-                }
-                if !stats.topStations.isEmpty {
-                    Text("Most-Used Stations").sectionLabelStyle().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 6)
-                    RankedList(items: stats.topStations, unit: { Format.count($0, "train") })
-                }
-            }
-        }
-    }
-}
-
-struct StayStatsSection: View {
-    let stats: FootprintsStats
-
-    var body: some View {
-        DetailSection(title: "Stays") {
-            VStack(spacing: 10) {
-                StatTileRow(tiles: [("\(stats.stayCount)", "Stays"), ("\(stats.uniqueStays)", "Unique"),
-                                    ("\(stats.totalNights)", "Nights"), ("\(stats.stayCities)", "Cities")])
-                if !stats.stayGroups.isEmpty {
-                    Text("Where You Stayed").sectionLabelStyle().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 6)
-                    StayGroupList(groups: stats.stayGroups)
-                }
-                if stats.plannedStays > 0 {
-                    Text(stats.plannedStays == 1 ? "1 planned stay will appear here once you mark it Stayed."
-                         : "\(stats.plannedStays) planned stays will appear here once you mark them Stayed.")
-                        .font(.caption).foregroundStyle(Palette.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
-                }
-                if !stats.stayCategories.isEmpty {
-                    let maxCount = Double(stats.stayCategories.map(\.count).max() ?? 1)
-                    VStack(spacing: 12) {
-                        ForEach(stats.stayCategories) { item in
-                            BarRow(title: item.title, value: Double(item.count), maxValue: maxCount, valueText: "\(item.count)", color: Palette.stay)
-                        }
-                    }
-                    .padding(14).cardBackground()
-                }
-            }
-        }
-    }
-}
-
-/// One row for each hotel group, naming the places behind it.
-struct StayGroupList: View {
-    let groups: [StayGroup]
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(groups) { group in
-                HStack(spacing: 10) {
-                    Image(systemName: group.symbol).font(.caption).foregroundStyle(Palette.stay).frame(width: 22)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(group.name).font(.atlas(.subheadline))
-                        Text(group.places.joined(separator: ", ")).font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(2)
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 1) {
-                        Text(Format.count(group.stays, "stay")).font(.subheadline.monospacedDigit())
-                        Text(Format.count(group.nights, "night")).font(.caption.monospacedDigit())
-                    }
-                    .foregroundStyle(Palette.textSecondary)
-                    .fixedSize()
-                }
-                .padding(.horizontal, 14).padding(.vertical, 9)
-                .accessibilityElement(children: .combine)
-                if group.id != groups.last?.id { RuleLine().padding(.leading, 46) }
-            }
-        }
-        .cardBackground()
-    }
-}
-
-struct PlaceStatsSection: View {
-    let stats: FootprintsStats
-
-    var body: some View {
-        DetailSection(title: "Places") {
-            VStack(spacing: 10) {
-                StatTileRow(tiles: [("\(stats.visitCount)", "Visited"), ("\(stats.uniquePlaces)", "Unique"),
-                                    ("\(stats.placeCities)", "Cities"), ("\(stats.placeCountries)", "Countries")])
-                if !stats.placeCategories.isEmpty {
-                    let maxCount = Double(stats.placeCategories.map(\.count).max() ?? 1)
-                    VStack(spacing: 12) {
-                        ForEach(stats.placeCategories) { item in
-                            BarRow(title: item.title, symbol: item.subtitle, value: Double(item.count), maxValue: maxCount, valueText: "\(item.count)", color: Palette.place)
-                        }
-                    }
-                    .padding(14).cardBackground()
-                }
-            }
-        }
-    }
-}
-
-struct DiningStatsSection: View {
-    let stats: FootprintsStats
-
-    var body: some View {
-        DetailSection(title: "Dining") {
-            VStack(spacing: 10) {
-                StatTileRow(tiles: [("\(stats.diningCount)", "Restaurants"), ("\(stats.uniqueRestaurants)", "Unique"),
-                                    ("\(stats.diningCities)", "Cities"), ("\(stats.diningCountries)", "Countries")])
-                if stats.diningCount == 0 {
-                    EmptyStatNote(text: "Restaurants you mark as Visited will appear here.")
-                }
-                if !stats.cuisines.isEmpty {
-                    let maxCount = Double(stats.cuisines.map(\.count).max() ?? 1)
-                    VStack(spacing: 12) {
-                        ForEach(stats.cuisines.prefix(6)) { item in
-                            BarRow(title: item.title, value: Double(item.count), maxValue: maxCount, valueText: "\(item.count)", color: Palette.dining)
-                        }
-                    }
-                    .padding(14).cardBackground()
-                }
-                if stats.diningByYear.count > 1 {
-                    let maxCount = Double(stats.diningByYear.map(\.count).max() ?? 1)
-                    VStack(spacing: 12) {
-                        ForEach(stats.diningByYear) { item in
-                            BarRow(title: item.title, value: Double(item.count), maxValue: maxCount, valueText: Format.count(item.count, "meal"), color: Palette.dining)
-                        }
-                    }
-                    .padding(14).cardBackground()
-                }
-                if !stats.favoriteRestaurants.isEmpty {
-                    Text("Favorite Restaurants").sectionLabelStyle().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 6)
-                    VStack(spacing: 0) {
-                        ForEach(Array(stats.favoriteRestaurants.prefix(5).enumerated()), id: \.element.id) { i, item in
-                            HStack {
-                                Image(systemName: "heart.fill").foregroundStyle(Palette.dining).font(.caption)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(item.title).font(.atlas(.subheadline))
-                                    Text(item.subtitle ?? "").font(.caption).foregroundStyle(Palette.textSecondary)
-                                }
-                                Spacer()
-                                if item.value > 0 { RatingView(rating: Int(item.value)) }
-                            }
-                            .padding(.horizontal, 14).padding(.vertical, 9)
-                            .accessibilityElement(children: .combine)
-                            if i < min(5, stats.favoriteRestaurants.count) - 1 { RuleLine().padding(.leading, 36) }
-                        }
-                    }
-                    .cardBackground()
-                }
-            }
-        }
-    }
-}
-
-struct CountriesSection: View {
-    let stats: FootprintsStats
-
-    var body: some View {
-        if !stats.countries.isEmpty {
-            DetailSection(title: "Countries & Cities") {
-                VStack(alignment: .leading, spacing: 10) {
-                    FlowFlags(items: stats.countries)
-                    if !stats.cities.isEmpty {
-                        Text(stats.cities.map(\.title).sorted().joined(separator: " · "))
-                            .font(.footnote).foregroundStyle(Palette.textSecondary)
-                    }
-                    if !stats.transitStops.isEmpty {
-                        Label("Transit only: \(stats.transitStops.map(\.title).joined(separator: ", "))", systemImage: "arrow.triangle.swap")
-                            .font(.caption).foregroundStyle(Palette.textSecondary)
-                    }
-                }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .cardBackground()
-            }
-        }
-    }
-}
-
-struct FlowFlags: View {
-    let items: [RankedItem]
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), alignment: .leading)], alignment: .leading, spacing: 8) {
-            ForEach(items) { item in
-                HStack(spacing: 6) {
-                    Text(item.subtitle ?? "")
-                    Text(item.title).font(.atlas(.subheadline)).lineLimit(1)
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-}
 
 struct TripsByYearSection: View {
     let trips: [Trip]

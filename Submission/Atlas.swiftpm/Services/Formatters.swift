@@ -58,6 +58,13 @@ nonisolated enum Format {
             .formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(0))))
     }
 
+    /// The same distance as a plain number, for graphs whose unit is written elsewhere.
+    static func distanceNumber(km: Double, locale: Locale = .current) -> String {
+        let unit: UnitLength = locale.measurementSystem == .metric ? .kilometers : .miles
+        return Measurement(value: km, unit: UnitLength.kilometers).converted(to: unit).value
+            .formatted(.number.precision(.fractionLength(0)).locale(locale))
+    }
+
     static func count(_ n: Int, _ singular: String, _ plural: String? = nil) -> String {
         "\(n) \(n == 1 ? singular : (plural ?? singular + "s"))"
     }

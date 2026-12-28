@@ -46,6 +46,7 @@
 - **One frame, three pages.** Switching tabs changes only the content. The panel keeps its height, and the title, buttons and chips stay in the same places. Opening a friend or a past trip keeps the same frame too.
 - **Scroll to expand.** Dragging up anywhere on the panel raises it before its content scrolls. Dragging down at the top of the content lowers it. A quick flick moves one height at a time.
 - **A short trip header.** The name, one line for dates and cities, three round buttons and the filters. The year appears only when it isn't obvious. Choosing a city moves only the map, so the cities are in the map's own button, with Whole Trip and With Flights.
+- **Back means back.** An item opened from Footprints or a friend's page returns there, not to the trip's timeline.
 - **Lists that add up.** Footprints groups stays by the big hotel groups, Airbnb and Other, so every stay is in the list and the rows add up to the totals. Planned stays are mentioned but not counted.
 - **Panel heights.**
   - *Compact*: the header only, so the whole map is visible.
@@ -55,6 +56,14 @@
 - **Zoom-dependent detail.** At world zoom you see routes and city summaries. Zooming in reveals individual places, then labels.
 - **Rapid add.** After saving, "Add Another" keeps the last date and city, so a whole day of restaurants and sights can be entered quickly.
 - **Empty states always offer the next action.** A new trip shows four large add tiles. With no trip at all, the app offers Create Trip and past trips.
+
+### Footprints
+
+- **One card, one number, one graph.** Miles by year, a hotel with a lit window for each night, a stack of plates for each kind of food, the countries' own shapes. The whole card opens its page.
+- **One drawing for each page, and the drawing is the data.** A plane flies the real distance around a globe. Every key on the rack is a real stay, every stamp a place, and the bill adds up meals instead of prices. Plain lists follow underneath.
+- **Our own drawings.** No airline or hotel logos, which are trademarks, and nothing borrowed from other travel apps.
+- **Deep colors at night.** Large colored cards keep dark backgrounds in dark mode.
+- **Nothing invented.** Time on the way says "Over 7 hours" when some journeys have no times. When there are too many nights to draw, the card says how many each window stands for.
 
 ### Plans Changed
 

@@ -29,6 +29,16 @@ enum Palette {
     static let stay = ink(0x7D5C14, dark: 0xDDB765)
     static let place = ink(0x2F5D7C, dark: 0x93BCD8)
     static let dining = ink(0x8F3560, dark: 0xE59BBC)
+    /// Large colored cards. They stay deep in dark mode, where a bright one would glare.
+    static let brick = ink(0xA63D2B, dark: 0x7E3325)
+    static let forest = ink(0x3F6B32, dark: 0x35552C)
+    /// The evening sky behind the hotel on Footprints, and the light text on it and the cards above.
+    static let night = ink(0x23404F, dark: 0x2C4350)
+    static let onNight = ink(0xFDF9EF, dark: 0xF0E8D8)
+    /// The white border of a stamp.
+    static let stampPaper = ink(0xFFFFFF, dark: 0xD9D2C2)
+    /// The board that room keys hang on.
+    static let wood = ink(0x6B4A2B, dark: 0x4E3822)
     static let footprints = ink(0x3F6B32, dark: 0xA3C78C)
 
     // The world map uses the street map's colours, so zooming in feels continuous.

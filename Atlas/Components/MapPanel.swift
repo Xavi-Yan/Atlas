@@ -164,7 +164,7 @@ struct SheetDetailBar<MenuContent: View>: View {
                 PanelIcon(symbol: "chevron.left")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Back to itinerary")
+            .accessibilityLabel("Back")
             Text(title)
                 .font(.atlas(.headline))
                 .lineLimit(1)
@@ -266,6 +266,9 @@ private struct PanelSurface<Content: View>: View {
         .clipShape(edge)
         .overlay(alignment: .top) { topRule }
         .shadow(color: .black.opacity(0.18), radius: 10, y: -1)
+        // One group in front of the map; otherwise VoiceOver can find the map under a finger on the panel.
+        .accessibilityElement(children: .contain)
+        .accessibilitySortPriority(1)
     }
 }
 
