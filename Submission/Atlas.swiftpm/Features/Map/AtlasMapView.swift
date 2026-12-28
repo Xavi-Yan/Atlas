@@ -708,8 +708,8 @@ private extension StreetLabel.Kind {
 private extension View {
     /// A slip of paper behind a name on the map.
     func mapLabelBackground() -> some View {
-        background(Palette.card.opacity(0.94), in: .rect(cornerRadius: 4))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.rule, lineWidth: 0.75))
+        background(Palette.card.opacity(0.94), in: .capsule)
+            .overlay(Capsule().strokeBorder(Palette.rule, lineWidth: 0.75))
     }
 }
 
@@ -754,7 +754,7 @@ private struct PhotoMarkerView: View {
         ZStack {
             if items.count > 1 { paper.rotationEffect(.degrees(9)) }
             paper.overlay {
-                MemoryPrint(memory: shown.memory, quoteSize: 15).padding(3)
+                MemoryPrint(memory: shown.memory, quoteSize: 15).clipShape(.rect(cornerRadius: 9, style: .continuous)).padding(3)
             }
             .rotationEffect(.degrees(items.count > 1 ? -3 : 0))
         }
@@ -770,7 +770,7 @@ private struct PhotoMarkerView: View {
     }
 
     private var paper: some View {
-        RoundedRectangle(cornerRadius: 3).fill(Palette.stampPaper).frame(width: 46, height: 46)
+        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.stampPaper).frame(width: 46, height: 46)
             .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
     }
 }

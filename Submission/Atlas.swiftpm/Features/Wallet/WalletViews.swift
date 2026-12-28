@@ -57,12 +57,12 @@ struct DocumentsSection: View {
             if documents.isEmpty {
                 Text("Add a ticket, boarding pass or booking, as a PDF or a picture.")
                     .font(.subheadline).foregroundStyle(Palette.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(14).cardBackground()
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).cardBackground()
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(documents.sorted { $0.createdAt < $1.createdAt }.enumerated()), id: \.element.id) { index, document in
-                        if index > 0 { RuleLine().padding(.leading, 48) }
-                        DocumentRow(document: document).padding(.horizontal, 14).padding(.vertical, 11)
+                        if index > 0 { RuleLine().padding(.leading, 52) }
+                        DocumentRow(document: document).padding(.horizontal, Metrics.cardPadding).padding(.vertical, 11)
                     }
                 }
                 .cardBackground()
@@ -283,7 +283,7 @@ struct DocumentViewer: View {
             .safeAreaInset(edge: .bottom) {
                 if lock.isUnlocked && lock.hasNoPasscode {
                     Text("This device has no passcode, so the wallet isn't locked. Set one in Settings to protect it.")
-                        .font(.footnote).foregroundStyle(Palette.textSecondary).padding(12)
+                        .font(.footnote).foregroundStyle(Palette.textSecondary).padding(.horizontal, 16).padding(.vertical, 13)
                 }
             }
             .navigationTitle(document.title)

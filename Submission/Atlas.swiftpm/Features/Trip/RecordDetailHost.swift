@@ -141,7 +141,7 @@ struct MemoriesSection: View {
                             }
                             Spacer()
                         }
-                        .padding(14)
+                        .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
                         .cardBackground()
                     }
                     .buttonStyle(.plain)
@@ -173,7 +173,7 @@ struct StatusPickerCard<Value: Hashable & Identifiable>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).sectionLabelStyle().padding(.horizontal, 4)
+            Text(title).sectionLabelStyle().padding(.horizontal, Metrics.cardPadding)
             Picker(title, selection: $selection) {
                 ForEach(options) { option in Text(label(option)).tag(option) }
             }

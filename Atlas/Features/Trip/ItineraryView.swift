@@ -209,7 +209,7 @@ struct ItinerarySheetRoot: View {
                 .font(.subheadline.weight(.semibold))
                 .buttonStyle(.atlas)
         }
-        .padding(12)
+        .padding(.horizontal, 16).padding(.vertical, 13)
         .cardBackground()
     }
 
@@ -272,7 +272,7 @@ private struct EmptyActionTile: View {
                 .multilineTextAlignment(.leading)
         }
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-        .padding(12)
+        .padding(.horizontal, 16).padding(.vertical, 13)
         .background(Palette.card, in: .rect(cornerRadius: Metrics.corner, style: .continuous))
         .contentShape(.rect)
     }
@@ -427,7 +427,7 @@ struct PhotoRowButton: View {
         Button(action: action) {
             ZStack {
                 if count > 1 { paper.rotationEffect(.degrees(8)) }
-                paper.overlay { MemoryPrint(memory: memories.first { !$0.media.isEmpty } ?? memories.first, quoteSize: 13).padding(2.5) }
+                paper.overlay { MemoryPrint(memory: memories.first { !$0.media.isEmpty } ?? memories.first, quoteSize: 13).clipShape(.rect(cornerRadius: 7.5, style: .continuous)).padding(2.5) }
                     .rotationEffect(.degrees(count > 1 ? -3 : 0))
             }
             .frame(width: 50, height: 48)
@@ -439,7 +439,7 @@ struct PhotoRowButton: View {
     }
 
     private var paper: some View {
-        RoundedRectangle(cornerRadius: 2).fill(Palette.stampPaper).frame(width: 40, height: 40)
+        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.stampPaper).frame(width: 40, height: 40)
             .shadow(color: .black.opacity(0.25), radius: 1.5, y: 0.5)
     }
 }

@@ -47,7 +47,7 @@ struct FootprintsCards: View {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(stats.stayGroups.prefix(6)) { group in
                     HStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 2).fill(StayGroupInk.color(group.name)).frame(width: 10, height: 10)
+                        RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(StayGroupInk.color(group.name)).frame(width: 10, height: 10)
                         Text("\(group.name) \(group.nights)").font(.caption.monospacedDigit())
                     }
                 }
@@ -92,7 +92,7 @@ struct FootprintsCards: View {
                     VStack(spacing: 4) {
                         Image(systemName: category.symbol).font(.system(size: 15)).foregroundStyle(Palette.onColor)
                             .frame(width: 36, height: 44)
-                            .background(category.stampColor)
+                            .background(category.stampColor, in: .rect(cornerRadius: 4))
                             .padding(3)
                             .background { StampEdge(tooth: 3).fill(Palette.stampPaper).shadow(color: .black.opacity(0.22), radius: 1, y: 0.5) }
                         Text("\(item.count)").font(.system(size: 10.5).monospacedDigit()).foregroundStyle(Palette.textSecondary)
@@ -149,7 +149,7 @@ struct FootprintCard<Graph: View, Legend: View>: View {
                 }
             }
             .foregroundStyle(ink)
-            .padding(14)
+            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
             .background(fill, in: .rect(cornerRadius: Metrics.corner, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Metrics.corner, style: .continuous).strokeBorder(Palette.rule.opacity(fill == Palette.card ? 1 : 0), lineWidth: 0.75))
             .contentShape(.rect)
@@ -239,7 +239,7 @@ struct HotelFacade: View {
         VStack(spacing: 0) {
             Text("Hotel").font(.system(size: 11, weight: .bold, design: .serif)).foregroundStyle(.white)
                 .padding(.horizontal, 10).padding(.vertical, 2)
-                .background(Color(red: 0.65, green: 0.24, blue: 0.17))
+                .background(Color(red: 0.65, green: 0.24, blue: 0.17), in: .capsule)
             Rectangle().fill(trim).frame(width: 132, height: 6)
             VStack(spacing: size * 0.5) {
                 ForEach(0..<windows.rows, id: \.self) { row in
@@ -255,7 +255,7 @@ struct HotelFacade: View {
             }
             .padding(.top, 8)
             .frame(width: 122)
-            .background(wall)
+            .background(wall, in: .rect(bottomLeadingRadius: 8, bottomTrailingRadius: 8))
         }
         .accessibilityHidden(true)
     }

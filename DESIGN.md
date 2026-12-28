@@ -43,6 +43,7 @@
 ## Interaction
 
 - **Tab bar.** Trip, Friends, Memories and Footprints share one bar. Add Trip is an action, not a place, so it sits apart in its own circle. It uses the system's `.prominent` tab role on iOS 27 and the search role's placement on iOS 26.
+- **Apple's corners.** Cards have the 26-point corner of the system's own lists, the panel the 38 of its sheets, and anything one line high is a capsule. Pictures use 20 and small tiles 12. Text sits 18 points inside a card, and the title above a card lines up with it. All of it is in `Metrics`. Only drawings of real things keep their own shape: stamps, the bill, the hotel.
 - **One frame for every tab.** Switching tabs changes only the content. The panel keeps its height, and the title, buttons and chips stay in the same places. Opening a friend or a past trip keeps the same frame too.
 - **Scroll to expand.** Dragging up anywhere on the panel raises it before its content scrolls. Dragging down at the top of the content lowers it. A quick flick moves one height at a time.
 - **A short trip header.** The name, one line for dates and cities, three round buttons and the filters. The year appears only when it isn't obvious. Choosing a city moves only the map, so the cities are in the map's own button, with Whole Trip and With Flights.

@@ -126,7 +126,7 @@ private struct MemoriesHomeView: View {
         let months = MemoryLibrary.months(memories)
         if months.isEmpty { EmptyStatNote(text: "No photos yet, only notes.") }
         ForEach(months) { month in
-            DetailSection(title: month.title) { PhotoGrid(items: month.items) { open($0) } }
+            DetailSection(title: month.title, isFlush: true) { PhotoGrid(items: month.items) { open($0) } }
         }
     }
 
@@ -174,12 +174,12 @@ private struct AlbumCover: View {
                 } else if let note = trip.memories.first {
                     MemoryPrint(memory: note, quoteSize: 30)
                 } else {
-                    RoundedRectangle(cornerRadius: Metrics.corner).strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 1.2, dash: [6, 5]))
+                    RoundedRectangle(cornerRadius: Metrics.photoCorner, style: .continuous).strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 1.2, dash: [6, 5]))
                         .overlay { Label("Add Photos", systemImage: "plus").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent) }
                 }
             }
             .aspectRatio(1, contentMode: .fit)
-            .clipShape(.rect(cornerRadius: Metrics.corner, style: .continuous))
+            .clipShape(.rect(cornerRadius: Metrics.photoCorner, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
                 Text(trip.name).font(.atlas(.subheadline)).foregroundStyle(Palette.text).lineLimit(2)
                 Text(trip.startDay.monthText).font(.caption).foregroundStyle(Palette.textSecondary)
@@ -342,7 +342,8 @@ private struct MemoryBlock: View {
             }
         }
         .multilineTextAlignment(.leading)
-        .padding(memory.media.isEmpty || !showsPhotos ? 14 : 0)
+        .padding(.horizontal, memory.media.isEmpty || !showsPhotos ? Metrics.cardPadding : 0)
+        .padding(.vertical, memory.media.isEmpty || !showsPhotos ? 14 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { if memory.media.isEmpty || !showsPhotos { Color.clear.cardBackground() } }
         .contentShape(.rect)
@@ -376,7 +377,7 @@ struct PhotoGrid: View {
                 .accessibilityLabel("\(item.asset == nil ? "Note" : "Photo"): \(item.memory.title)\(item.memory.isUndated ? "" : ", " + item.memory.day.longText)\(item.memory.isFavorite ? ", favorite" : "")")
             }
         }
-        .clipShape(.rect(cornerRadius: Metrics.corner, style: .continuous))
+        .clipShape(.rect(cornerRadius: Metrics.photoCorner, style: .continuous))
     }
 }
 

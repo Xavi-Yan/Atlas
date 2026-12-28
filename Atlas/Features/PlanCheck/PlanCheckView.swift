@@ -68,7 +68,7 @@ struct PlanWarningCard: View {
         .multilineTextAlignment(.leading)
         .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Palette.fill, in: .rect(cornerRadius: Metrics.rowCorner, style: .continuous))
+        .background(Palette.fill, in: .rect(cornerRadius: Metrics.tileCorner, style: .continuous))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
@@ -110,7 +110,7 @@ struct PlanCheckBanner: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.textTertiary)
             }
-            .padding(12)
+            .padding(.horizontal, 16).padding(.vertical, 13)
             .cardBackground()
             .contentShape(.rect)
         }
@@ -143,7 +143,7 @@ struct PlanCheckView: View {
                     }
                     ForEach(shown) { warning in
                         PlanWarningCard(warning: warning, onOpen: onOpen, onFix: apply, onAddStay: onAddStay) { hide(warning) }
-                            .padding(14)
+                            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
                             .cardBackground()
                             .transition(.opacity)
                     }
@@ -153,7 +153,7 @@ struct PlanCheckView: View {
                             .frame(maxWidth: .infinity)
                     }
                     Text("Atlas compares only what's in this trip. It can't see opening hours, availability or live times.")
-                        .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
+                        .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding)
                 }
                 .padding(Metrics.hPadding)
             }

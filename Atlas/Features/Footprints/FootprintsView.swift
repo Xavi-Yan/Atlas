@@ -154,7 +154,7 @@ struct HeadlineGrid: View {
                     Text(item.0).font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
+                .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
                 .cardBackground()
                 .accessibilityElement(children: .combine)
             }
@@ -210,9 +210,9 @@ struct RankedList: View {
                     Spacer()
                     Text(unit(item.count)).font(.subheadline.monospacedDigit()).foregroundStyle(Palette.textSecondary)
                 }
-                .padding(.horizontal, 14).padding(.vertical, 9)
+                .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 9)
                 .accessibilityElement(children: .combine)
-                if index < min(limit, items.count) - 1 { RuleLine().padding(.leading, 42) }
+                if index < min(limit, items.count) - 1 { RuleLine().padding(.leading, 46) }
             }
         }
         .cardBackground()
@@ -224,7 +224,7 @@ struct EmptyStatNote: View {
     var body: some View {
         Text(text).font(.footnote).foregroundStyle(Palette.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14).cardBackground()
+            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).cardBackground()
     }
 }
 
@@ -243,7 +243,7 @@ struct TripsByYearSection: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(byYear.keys.sorted(by: >), id: \.self) { year in
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(String(year)).font(.atlas(.headline)).padding(.horizontal, 4)
+                            Text(String(year)).font(.atlas(.headline)).padding(.horizontal, Metrics.cardPadding)
                             PanelRows(items: byYear[year]!.sorted { $0.startDay > $1.startDay }, onSelect: onSelect) { TripListRow(trip: $0) }
                         }
                     }

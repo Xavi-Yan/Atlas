@@ -16,10 +16,10 @@ struct VisitDetailView: View {
 
             VStack(spacing: 0) {
                 InfoRow(symbol: "calendar", label: "Date", value: visit.day.fullText, tint: Palette.place)
-                RuleLine().padding(.leading, 48)
+                RuleLine().padding(.leading, 52)
                 InfoRow(symbol: "clock", label: "Time", value: visit.time.map { Format.time($0, in: visit.timeZone) } ?? "Any time", tint: Palette.place)
                 if let others = otherVisitsText {
-                    RuleLine().padding(.leading, 48)
+                    RuleLine().padding(.leading, 52)
                     InfoRow(symbol: "arrow.triangle.2.circlepath", label: "Your history", value: others, tint: Palette.place)
                 }
             }
@@ -38,7 +38,7 @@ struct VisitDetailView: View {
             }
             if !isShared && !visit.notes.isEmpty {
                 DetailSection(title: "Notes") {
-                    Text(visit.notes).font(.subheadline).padding(14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
+                    Text(visit.notes).font(.subheadline).padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
                 }
             }
             if let trip = visit.trip { LinkedTripRow(trip: trip) }

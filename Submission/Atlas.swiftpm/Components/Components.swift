@@ -27,8 +27,8 @@ struct StatusBadge: View {
         Text(text)
             .font(.atlas(.caption2))
             .foregroundStyle(color)
-            .padding(.horizontal, 6).padding(.vertical, 2.5)
-            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(color.opacity(0.7), lineWidth: 1))
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .overlay(RoundedRectangle(cornerRadius: Metrics.tileCorner, style: .continuous).strokeBorder(color.opacity(0.7), lineWidth: 1))
     }
 }
 
@@ -62,7 +62,7 @@ struct InfoGrid: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .padding(14)
+            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardBackground()
         }
@@ -73,6 +73,8 @@ struct InfoGrid: View {
 struct DetailSection<Content: View>: View {
     let title: String
     var trailing: AnyView? = nil
+    /// Titles above photos start where the photos do.
+    var isFlush = false
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -82,7 +84,7 @@ struct DetailSection<Content: View>: View {
                 Spacer()
                 if let trailing { trailing }
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, isFlush ? 2 : Metrics.cardPadding)
             content
         }
     }
@@ -108,7 +110,7 @@ struct InfoRow: View {
                 .multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
-        .padding(.horizontal, 14).padding(.vertical, 11)
+        .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 11)
         .accessibilityElement(children: .combine)
     }
 }

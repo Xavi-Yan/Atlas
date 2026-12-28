@@ -96,8 +96,8 @@ struct PlansChangedView: View {
                         .disabled(session.message.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
-            .padding(12)
-            .background(Palette.fill, in: .rect(cornerRadius: Metrics.rowCorner, style: .continuous))
+            .padding(.horizontal, 16).padding(.vertical, 13)
+            .background(Palette.fill, in: .rect(cornerRadius: 22, style: .continuous))
 
             switch session.note {
             case .understood(let text):
@@ -115,7 +115,7 @@ struct PlansChangedView: View {
             }
             Text("Read by Apple Intelligence on this device. Nothing is sent anywhere.").font(.caption).foregroundStyle(Palette.textSecondary)
         }
-        .padding(14)
+        .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
         .cardBackground()
         .sensoryFeedback(.success, trigger: session.note) { _, new in if case .understood = new { true } else { false } }
         .onChange(of: session.note) { _, note in
@@ -135,7 +135,7 @@ struct PlansChangedView: View {
         }
         .font(.subheadline)
         .foregroundStyle(Palette.textSecondary)
-        .padding(14)
+        .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground()
     }
@@ -168,13 +168,13 @@ struct PlansChangedView: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 36)
                             .foregroundStyle(isOn ? AnyShapeStyle(Palette.onColor) : AnyShapeStyle(.primary))
-                            .background(isOn ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.fill), in: .rect(cornerRadius: Metrics.rowCorner))
+                            .background(isOn ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.fill), in: .capsule)
                             .accessibilityAddTraits(isOn ? .isSelected : [])
                     }
                 }
                 .buttonStyle(.plain)
             }
-            .padding(14)
+            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
             .cardBackground()
             .animation(.snappy(duration: 0.2), value: session.delayMinutes)
             .sensoryFeedback(.selection, trigger: session.delayMinutes)
@@ -196,14 +196,14 @@ struct PlansChangedView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 9)
-                    if stop.id != session.choosableStops.last?.id { RuleLine().padding(.leading, 56) }
+                    .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 9)
+                    if stop.id != session.choosableStops.last?.id { RuleLine().padding(.leading, 60) }
                 }
             }
             .cardBackground()
             if session.choosableStops.contains(where: \.hasReservation) {
                 Text("Reservations start out protected. Atlas can't change a booking for you.")
-                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
+                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding)
             }
         }
     }
@@ -236,10 +236,10 @@ struct PlansChangedSection: View {
                     .font(.subheadline.weight(.semibold))
                     .buttonStyle(.atlas)
                 }
-                .padding(14)
+                .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
                 .cardBackground()
             }
-            if let undoNote { Text(undoNote).font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4) }
+            if let undoNote { Text(undoNote).font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding) }
             if journey.canReportDelay(today: app.today) && journey.arrivalTime != nil {
                 let label = Label(journey.rescueUndo == nil ? "Plans Changed" : "Plans Changed Again", systemImage: "clock.badge.exclamationmark")
                     .fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 4)

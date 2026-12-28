@@ -196,13 +196,13 @@ private struct FriendsHomeView: View {
                                     ForEach(trip.participants.compactMap(\.friend)) { FriendAvatar(friend: $0, size: 26) }
                                 }
                             }
-                            .padding(.horizontal, 14).padding(.vertical, 9)
-                            if index < shared.count - 1 { RuleLine().padding(.leading, 66) }
+                            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 9)
+                            if index < shared.count - 1 { RuleLine().padding(.leading, 70) }
                         }
                     }
                     .cardBackground()
                     Text("Sharing in this Challenge build is stored only on this device; nothing is sent.")
-                        .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
+                        .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding)
                 }
             }
         }
@@ -322,7 +322,7 @@ struct FriendDetailView: View {
                         ("Distance", Format.distance(km: stats.totalDistanceKm), "point.topleft.down.to.point.bottomright.curvepath"),
                     ])
                     Text("Calculated only from what \(friend.firstName) chose to share.")
-                        .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
+                        .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding)
                 }
                 if !trips.isEmpty {
                     DetailSection(title: "Trips") {
@@ -333,7 +333,7 @@ struct FriendDetailView: View {
                 if !mine.isEmpty {
                     DetailSection(title: "You Share With \(friend.firstName)") {
                         VStack(spacing: 0) {
-                            ForEach(mine) { TripListRow(trip: $0).padding(.horizontal, 14).padding(.vertical, 9) }
+                            ForEach(mine) { TripListRow(trip: $0).padding(.horizontal, Metrics.cardPadding).padding(.vertical, 9) }
                         }
                         .cardBackground()
                     }

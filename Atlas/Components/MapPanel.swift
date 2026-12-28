@@ -311,7 +311,7 @@ private struct StreetMapCredit: View {
                 .font(.system(size: 9.5, weight: .medium))
                 .foregroundStyle(Palette.textSecondary)
                 .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(Palette.mapLand.opacity(0.9), in: .rect(cornerRadius: 4))
+                .background(Palette.mapLand.opacity(0.9), in: .capsule)
                 .allowsHitTesting(false)
                 .accessibilityLabel("Map data by OpenStreetMap contributors")
         }
@@ -560,7 +560,7 @@ struct PanelScroll<Content: View>: View {
 /// Tappable rows in one card, separated by dividers.
 struct PanelRows<Item: Identifiable, Row: View>: View {
     let items: [Item]
-    var dividerInset: CGFloat = 66
+    var dividerInset: CGFloat = 70
     let onSelect: (Item) -> Void
     @ViewBuilder var row: (Item) -> Row
 
@@ -574,7 +574,7 @@ struct PanelRows<Item: Identifiable, Row: View>: View {
                         Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.textTertiary)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 9)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -602,7 +602,7 @@ struct MapCallout: View {
                 Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(1)
             }
             Spacer(minLength: 4)
-            Button("Details", action: onOpen)
+            Button(action: onOpen) { Text("Details").lineLimit(1).fixedSize() }
                 .font(.subheadline.weight(.semibold))
                 .buttonStyle(.atlasProminent)
             Button(action: onClose) {
@@ -612,7 +612,9 @@ struct MapCallout: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Clear selection")
         }
-        .padding(.leading, 12).padding(.trailing, 6).padding(.vertical, 10)
+        // It covers the map, so it can't grow without limit.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 10)
         .foregroundStyle(Palette.text)
         .cardBackground()
         .shadow(color: .black.opacity(0.18), radius: 6, y: 2)

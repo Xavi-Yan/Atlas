@@ -23,7 +23,7 @@ struct StayDetailView: View {
                 .frame(width: 80)
                 milestone("Check-out", day: stay.checkOutDay, time: stay.checkOutTime, alignment: .trailing)
             }
-            .padding(14)
+            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
             .cardBackground()
 
             if !stay.memories.isEmpty { MemoriesSection(memories: stay.memories, context: memories) }
@@ -35,23 +35,23 @@ struct StayDetailView: View {
                 DetailSection(title: "Reservation") {
                     VStack(spacing: 0) {
                         InfoRow(symbol: "mappin.and.ellipse", label: "Address", value: stay.place?.address ?? stay.place?.locality ?? "—")
-                        if !stay.roomDetails.isEmpty { RuleLine().padding(.leading, 48); InfoRow(symbol: "bed.double", label: "Room", value: stay.roomDetails) }
-                        if !stay.confirmationCode.isEmpty { RuleLine().padding(.leading, 48); InfoRow(symbol: "lock.fill", label: "Confirmation", value: stay.confirmationCode) }
+                        if !stay.roomDetails.isEmpty { RuleLine().padding(.leading, 52); InfoRow(symbol: "bed.double", label: "Room", value: stay.roomDetails) }
+                        if !stay.confirmationCode.isEmpty { RuleLine().padding(.leading, 52); InfoRow(symbol: "lock.fill", label: "Confirmation", value: stay.confirmationCode) }
                         if let rule = stay.arrivalRule {
-                            RuleLine().padding(.leading, 48)
+                            RuleLine().padding(.leading, 52)
                             InfoRow(symbol: "moon.zzz", label: "Arriving after \(Format.time(rule.cutoff(on: stay.checkInDay, in: stay.timeZone), in: stay.timeZone))",
                                     value: rule.line.isEmpty ? "Tell the hotel" : rule.line)
                         }
-                        if let price = stay.price { RuleLine().padding(.leading, 48); InfoRow(symbol: "creditcard", label: "Price", value: Format.price(price, currency: stay.currencyCode)) }
-                        if let brand = stay.place?.brand { RuleLine().padding(.leading, 48); InfoRow(symbol: "building.2", label: "Brand", value: brand) }
+                        if let price = stay.price { RuleLine().padding(.leading, 52); InfoRow(symbol: "creditcard", label: "Price", value: Format.price(price, currency: stay.currencyCode)) }
+                        if let brand = stay.place?.brand { RuleLine().padding(.leading, 52); InfoRow(symbol: "building.2", label: "Brand", value: brand) }
                     }
                     .cardBackground()
                 }
                 Label("Reservation details are private and never shared with friends.", systemImage: "lock")
-                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4).padding(.top, -10)
+                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding).padding(.top, -10)
                 if !stay.notes.isEmpty {
                     DetailSection(title: "Notes") {
-                        Text(stay.notes).font(.subheadline).padding(14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
+                        Text(stay.notes).font(.subheadline).padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
                     }
                 }
             }
@@ -84,6 +84,7 @@ struct PlaceHeader: View {
     let title: String
     let subtitle: String
     let badge: StatusBadge?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -91,9 +92,11 @@ struct PlaceHeader: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.atlas(.title3, .bold)).fixedSize(horizontal: false, vertical: true)
                 Text(subtitle).font(.subheadline).foregroundStyle(Palette.textSecondary)
+                // With very large text there is no room beside the name.
+                if let badge, typeSize.isAccessibilitySize { badge.padding(.top, 4) }
             }
             Spacer(minLength: 4)
-            if let badge { badge }
+            if let badge, !typeSize.isAccessibilitySize { badge }
         }
         .accessibilityElement(children: .combine)
     }

@@ -27,7 +27,7 @@ struct RescuePlanView: View {
                             }
                             .pickerStyle(.segmented)
                         } else {
-                            Text(shownDay.weekdayText).sectionLabelStyle().padding(.horizontal, 4)
+                            Text(shownDay.weekdayText).sectionLabelStyle().padding(.horizontal, Metrics.cardPadding)
                         }
                         map(stops, plan: plan)
                         list(stops)
@@ -82,7 +82,7 @@ struct RescuePlanView: View {
                     .font(.caption).foregroundStyle(Palette.textSecondary)
             }
         }
-        .padding(14)
+        .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground()
         .animation(.smooth, value: session.explanation)
@@ -117,7 +117,7 @@ struct RescuePlanView: View {
         VStack(spacing: 0) {
             ForEach(stops) { stop in
                 PreviewRow(stop: stop)
-                if stop.id != stops.last?.id { RuleLine().padding(.leading, 56) }
+                if stop.id != stops.last?.id { RuleLine().padding(.leading, 60) }
             }
         }
         .cardBackground()
@@ -144,13 +144,13 @@ struct RescuePlanView: View {
                             }
                             Spacer(minLength: 0)
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 10)
+                        .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 10)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
-                    if option.id != plan.options.last?.id { RuleLine().padding(.leading, 48) }
+                    if option.id != plan.options.last?.id { RuleLine().padding(.leading, 52) }
                 }
             }
             .cardBackground()
@@ -168,9 +168,9 @@ struct RescuePlanView: View {
                     .onSubmit { Task { await session.choose() } }
                 if session.isChoosing { ProgressView() }
             }
-            .padding(12)
+            .padding(.horizontal, 16).padding(.vertical, 13)
             .cardBackground()
-            if let note = session.replyNote { Text(note).font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4) }
+            if let note = session.replyNote { Text(note).font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding) }
         }
     }
 
@@ -201,7 +201,7 @@ struct RescuePlanView: View {
                     .font(.subheadline)
                 }
             }
-            .padding(14)
+            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardBackground()
         }
@@ -242,7 +242,7 @@ private struct PreviewRow: View {
                 .foregroundStyle(isGone ? Palette.textSecondary : Palette.text)
                 .strikethrough(isGone)
         }
-        .padding(.horizontal, 14).padding(.vertical, 9)
+        .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 9)
         .opacity(isGone ? 0.75 : 1)
         .accessibilityElement(children: .combine)
     }

@@ -49,7 +49,7 @@ struct DiningDetailView: View {
                             Label("Favorite", systemImage: "heart.fill").foregroundStyle(Palette.dining).font(.subheadline.weight(.semibold))
                         }
                     }
-                    .padding(14)
+                    .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
                     .cardBackground()
                 }
             }
@@ -63,8 +63,8 @@ struct DiningDetailView: View {
                                 Text(dish).font(.subheadline)
                                 Spacer()
                             }
-                            .padding(.horizontal, 14).padding(.vertical, 10)
-                            if i < dining.favoriteDishes.count - 1 { RuleLine().padding(.leading, 38) }
+                            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 10)
+                            if i < dining.favoriteDishes.count - 1 { RuleLine().padding(.leading, 42) }
                         }
                     }
                     .cardBackground()
@@ -84,11 +84,11 @@ struct DiningDetailView: View {
             }
             if !isShared && !dining.notes.isEmpty {
                 DetailSection(title: "Notes") {
-                    Text(dining.notes).font(.subheadline).padding(14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
+                    Text(dining.notes).font(.subheadline).padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
                 }
             }
             if let history = historyText {
-                Label(history, systemImage: "clock.arrow.circlepath").font(.footnote).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
+                Label(history, systemImage: "clock.arrow.circlepath").font(.footnote).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding)
             }
             if let trip = dining.trip { LinkedTripRow(trip: trip) }
             if dining.memories.isEmpty { MemoriesSection(memories: [], context: memories) }

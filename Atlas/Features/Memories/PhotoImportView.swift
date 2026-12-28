@@ -129,7 +129,7 @@ struct PhotoImportView: View {
                     }
                 }
             }
-            .padding(12)
+            .padding(.horizontal, 16).padding(.vertical, 13)
             .cardBackground()
         }
     }
@@ -221,9 +221,9 @@ private struct DraftThumbnail: View {
             .overlay {
                 if let image { Image(uiImage: image).resizable().scaledToFill() } else { Palette.fill }
             }
-            .clipShape(.rect(cornerRadius: 4))
+            .clipShape(.rect(cornerRadius: Metrics.tileCorner, style: .continuous))
             .contentShape(.rect)
-            .contentShape(.contextMenuPreview, .rect(cornerRadius: 4))
+            .contentShape(.contextMenuPreview, .rect(cornerRadius: Metrics.tileCorner, style: .continuous))
             .task { image = await PhotoProcessing.decode(photo.jpeg, maxPixel: 300) }
     }
 }

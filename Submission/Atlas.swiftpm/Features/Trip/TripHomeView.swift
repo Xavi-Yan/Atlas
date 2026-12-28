@@ -120,7 +120,7 @@ struct TripListRow: View {
             Text(trip.primaryCountryCode.map(Format.flag) ?? "🗺️")
                 .font(.title2)
                 .frame(width: 40, height: 40)
-                .background(Palette.fill, in: .rect(cornerRadius: Metrics.rowCorner, style: .continuous))
+                .background(Palette.fill, in: .rect(cornerRadius: Metrics.tileCorner, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(trip.name).font(.atlas(.body)).foregroundStyle(Palette.text)

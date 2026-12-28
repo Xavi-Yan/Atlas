@@ -113,11 +113,18 @@ extension ItineraryEntry {
     var color: Color { mode?.color ?? category.color }
 }
 
+/// Corners follow the ones iOS draws itself: grouped lists, sheets, and capsules for anything that
+/// is one line high.
 enum Metrics {
-    static let corner: CGFloat = 8
-    static let rowCorner: CGFloat = 6
-    static let sheetCorner: CGFloat = 14
+    static let corner: CGFloat = 26
+    static let sheetCorner: CGFloat = 38
+    /// Photos and pictures.
+    static let photoCorner: CGFloat = 20
+    /// Small tiles inside a card.
+    static let tileCorner: CGFloat = 12
     static let hPadding: CGFloat = 16
+    /// Between a card's edge and its text, and what titles above cards line up with.
+    static let cardPadding: CGFloat = 18
 }
 
 /// A hairline between rows, in ink instead of system gray.
@@ -193,11 +200,12 @@ struct AtlasButtonStyle: ButtonStyle {
     @Environment(\.controlSize) private var controlSize
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Metrics.rowCorner, style: .continuous)
+        // A capsule on one line. With large text that wraps, a card's corner instead of a ball.
+        let shape = RoundedRectangle(cornerRadius: Metrics.corner, style: .continuous)
         let isLarge = controlSize == .large || controlSize == .extraLarge
         configuration.label
             .foregroundStyle(!isProminent ? Palette.accent : isEnabled ? Palette.onColor : Palette.textSecondary)
-            .padding(.horizontal, isLarge ? 18 : 12)
+            .padding(.horizontal, isLarge ? 22 : 16)
             .padding(.vertical, isLarge ? 13 : 8)
             .background {
                 if isProminent {

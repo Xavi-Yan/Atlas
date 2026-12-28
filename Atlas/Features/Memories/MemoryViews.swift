@@ -37,7 +37,7 @@ struct MemoryCard: View {
             .padding(10)
         }
         .frame(width: 150, height: 190)
-        .clipShape(.rect(cornerRadius: Metrics.corner, style: .continuous))
+        .clipShape(.rect(cornerRadius: Metrics.photoCorner, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Memory: \(memory.title), \(memory.day.longText)")
         .accessibilityAddTraits(.isButton)
@@ -118,11 +118,11 @@ struct MemoryEditorView: View {
                     ScrollView(.horizontal) {
                         HStack {
                             ForEach(existing?.sortedMedia ?? []) { asset in
-                                MediaImageView(asset: asset).frame(width: 70, height: 70).clipShape(.rect(cornerRadius: 8))
+                                MediaImageView(asset: asset).frame(width: 70, height: 70).clipShape(.rect(cornerRadius: Metrics.tileCorner, style: .continuous))
                             }
                             ForEach(Array(newPhotos.enumerated()), id: \.offset) { _, photo in
                                 if let image = UIImage(data: photo.jpeg) {
-                                    Image(uiImage: image).resizable().scaledToFill().frame(width: 70, height: 70).clipShape(.rect(cornerRadius: 8))
+                                    Image(uiImage: image).resizable().scaledToFill().frame(width: 70, height: 70).clipShape(.rect(cornerRadius: Metrics.tileCorner, style: .continuous))
                                 }
                             }
                         }

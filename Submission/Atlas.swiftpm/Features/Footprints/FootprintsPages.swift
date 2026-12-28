@@ -198,11 +198,11 @@ private struct JourneysPage: View {
                             PanelChip(title: "\(m.pluralTitle) \(stats.journeysByMode[m] ?? 0)", isSelected: mode == m) { mode = m }
                         }
                     }
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Metrics.cardPadding)
                     .sensoryFeedback(.selection, trigger: mode)
                 }
                 ShortList(items: shown) { items in
-                    PanelRows(items: items, dividerInset: 58, onSelect: onOpen) { PastJourneyRow(journey: $0) }
+                    PanelRows(items: items, dividerInset: 62, onSelect: onOpen) { PastJourneyRow(journey: $0) }
                 }
                 .id(mode)
             }
@@ -220,7 +220,7 @@ private struct JourneysPage: View {
                                valueText: Format.distance(km: stats.distanceByMode[m] ?? 0), color: m.color)
                     }
                 }
-                .padding(14).cardBackground()
+                .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).cardBackground()
             }
         }
         ranking("Airlines and Operators", stats.topOperators, "journey")
@@ -451,12 +451,12 @@ private struct KeyRack: View {
             }
             .padding(.horizontal, 8).padding(.vertical, 14)
             .background(Palette.wood, in: .rect(cornerRadius: Metrics.corner, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.corner - 3, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1).padding(4))
+            .overlay(RoundedRectangle(cornerRadius: Metrics.corner - 4, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1).padding(4))
 
             if let chosen {
                 Button { onOpen(chosen) } label: {
                     HStack(spacing: 12) {
-                        RoundedRectangle(cornerRadius: 3).fill(StayGroupInk.color(chosen.group)).frame(width: 6)
+                        Capsule().fill(StayGroupInk.color(chosen.group)).frame(width: 6)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(chosen.place.name).font(.atlas(.body)).foregroundStyle(Palette.text).multilineTextAlignment(.leading)
                             Text(facts(chosen)).font(.caption).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.leading)
@@ -464,7 +464,7 @@ private struct KeyRack: View {
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.textTertiary)
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 11)
+                    .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 11)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentShape(.rect)
                 }
@@ -503,8 +503,8 @@ private struct RoomKey: View {
                         .foregroundStyle(Color(red: 0.15, green: 0.19, blue: 0.17))
                         .minimumScaleFactor(0.6).lineLimit(1)
                         .frame(width: 28, height: 36)
-                        .background(StayGroupInk.color(place.group), in: .rect(cornerRadius: 5))
-                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white, lineWidth: isChosen ? 2.5 : 0))
+                        .background(StayGroupInk.color(place.group), in: .rect(cornerRadius: 9, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.white, lineWidth: isChosen ? 2.5 : 0))
                 }
                 .phaseAnimator(reduceMotion ? [0.0] : [0, 16, -12, 7, -3, 0], trigger: swings) { key, angle in
                     key.rotationEffect(.degrees(angle), anchor: .top)
@@ -530,7 +530,7 @@ struct StayGroupList: View {
         VStack(spacing: 0) {
             ForEach(groups) { group in
                 HStack(spacing: 10) {
-                    RoundedRectangle(cornerRadius: 3).fill(StayGroupInk.color(group.name)).strokeBorder(Palette.textTertiary, lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: 5, style: .continuous).fill(StayGroupInk.color(group.name)).strokeBorder(Palette.textTertiary, lineWidth: 0.5)
                         .frame(width: 14, height: 18).frame(width: 22)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(group.name).font(.atlas(.subheadline))
@@ -544,9 +544,9 @@ struct StayGroupList: View {
                     .foregroundStyle(Palette.textSecondary)
                     .fixedSize()
                 }
-                .padding(.horizontal, 14).padding(.vertical, 9)
+                .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 9)
                 .accessibilityElement(children: .combine)
-                if group.id != groups.last?.id { RuleLine().padding(.leading, 46) }
+                if group.id != groups.last?.id { RuleLine().padding(.leading, 50) }
             }
         }
         .cardBackground()
@@ -568,7 +568,7 @@ private struct FoodPage: View {
         }
         DetailSection(title: "Every Meal") {
             ShortList(items: stats.meals) { meals in
-                PanelRows(items: meals, dividerInset: 58, onSelect: onOpen) { meal in
+                PanelRows(items: meals, dividerInset: 62, onSelect: onOpen) { meal in
                     HStack(spacing: 12) {
                         CategoryIcon(symbol: meal.place?.diningCategory.symbol ?? "fork.knife", color: Palette.dining)
                         VStack(alignment: .leading, spacing: 2) {
@@ -664,9 +664,9 @@ private struct FavoriteRows: View {
                     Spacer()
                     if item.value > 0 { RatingView(rating: Int(item.value)) }
                 }
-                .padding(.horizontal, 14).padding(.vertical, 9)
+                .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 9)
                 .accessibilityElement(children: .combine)
-                if item.id != items.last?.id { RuleLine().padding(.leading, 36) }
+                if item.id != items.last?.id { RuleLine().padding(.leading, 40) }
             }
         }
         .cardBackground()
@@ -698,7 +698,7 @@ private struct PlacesPage: View {
                                color: (AttractionCategory(rawValue: item.id) ?? .other).stampColor)
                     }
                 }
-                .padding(14).cardBackground()
+                .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).cardBackground()
             }
         }
     }
@@ -739,7 +739,7 @@ private struct PlacesPage: View {
             .foregroundStyle(Palette.onColor)
             .padding(.horizontal, 6).padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 124, maxHeight: .infinity)
-            .background(stamp.category.stampColor)
+            .background(stamp.category.stampColor, in: .rect(cornerRadius: 6))
             .overlay(alignment: .topTrailing) {
                 if stamp.count > 1 { Text("×\(stamp.count)").font(.caption2.weight(.bold)).foregroundStyle(Palette.onColor).padding(5) }
             }
@@ -774,7 +774,7 @@ private struct CountriesPage: View {
                         .multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                     }
-                    .padding(14)
+                    .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

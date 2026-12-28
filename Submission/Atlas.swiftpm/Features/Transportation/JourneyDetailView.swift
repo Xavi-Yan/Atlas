@@ -31,7 +31,7 @@ struct JourneyDetailView: View {
                     VStack(spacing: 0) {
                         ForEach(Array(journey.waypoints.enumerated()), id: \.element.id) { i, w in
                             InfoRow(symbol: "\(i + 1).circle", label: w.name, value: String(format: "%.2f°, %.2f°", w.latitude, w.longitude), tint: Palette.road)
-                            if i < journey.waypoints.count - 1 { RuleLine().padding(.leading, 48) }
+                            if i < journey.waypoints.count - 1 { RuleLine().padding(.leading, 52) }
                         }
                     }
                     .cardBackground()
@@ -44,8 +44,8 @@ struct JourneyDetailView: View {
                             InfoRow(symbol: "lock.fill", label: "Booking Reference", value: journey.bookingReference)
                         }
                         if !journey.notes.isEmpty {
-                            if !journey.bookingReference.isEmpty { RuleLine().padding(.leading, 48) }
-                            Text(journey.notes).font(.subheadline).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                            if !journey.bookingReference.isEmpty { RuleLine().padding(.leading, 52) }
+                            Text(journey.notes).font(.subheadline).padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                     .cardBackground()
@@ -54,7 +54,7 @@ struct JourneyDetailView: View {
             if !memories.isReadOnly {
                 StatusPickerCard(title: "Status", options: JourneyStatus.allCases, label: \.title, selection: $journey.status)
                 Text("You set this status. Atlas never marks a journey complete on its own and doesn't show live operational data.")
-                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4).padding(.top, -10)
+                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, Metrics.cardPadding).padding(.top, -10)
             }
             if let trip = journey.trip {
                 LinkedTripRow(trip: trip)
@@ -70,16 +70,8 @@ struct JourneyDetailView: View {
     }
 
     private var serviceHeader: some View {
-        HStack(spacing: 12) {
-            CategoryIcon(symbol: journey.mode.symbol, color: journey.mode.color, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(journey.title).font(.atlas(.title3, .bold))
-                Text(journey.departureDay.fullText).font(.subheadline).foregroundStyle(Palette.textSecondary)
-            }
-            Spacer()
-            StatusBadge(text: journey.status.title, color: statusColor)
-        }
-        .accessibilityElement(children: .combine)
+        PlaceHeader(symbol: journey.mode.symbol, color: journey.mode.color, title: journey.title, subtitle: journey.departureDay.fullText,
+                    badge: StatusBadge(text: journey.status.title, color: statusColor))
     }
 
     private var statusColor: Color {
@@ -105,7 +97,7 @@ struct JourneyDetailView: View {
                        extras: [journey.arrivalTerminal.isEmpty ? nil : "Terminal \(journey.arrivalTerminal)",
                                 journey.arrivalGate.isEmpty ? nil : "Gate \(journey.arrivalGate)"].compactMap { $0 })
         }
-        .padding(14)
+        .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
         .cardBackground()
         .overlay(alignment: .bottom) {
             HStack(spacing: 16) {
@@ -160,7 +152,7 @@ struct JourneyDetailView: View {
                 Label(geometry.source.title, systemImage: geometry.source.isExact ? "checkmark.seal" : "info.circle")
                     .font(.caption)
                     .foregroundStyle(Palette.textSecondary)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Metrics.cardPadding)
             }
         }
     }
@@ -203,7 +195,7 @@ struct LinkedTripRow: View {
                 }
                 Spacer()
             }
-            .padding(14)
+            .padding(.horizontal, Metrics.cardPadding).padding(.vertical, 14)
             .cardBackground()
             .accessibilityElement(children: .combine)
         }
