@@ -492,6 +492,7 @@ struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @State private var confirmReset = false
+    @AppStorage(MapsApp.key) private var mapsApp: MapsApp?
 
     var body: some View {
         AtlasNavigationStack {
@@ -502,6 +503,14 @@ struct AboutView: View {
                         Text("Your World, Your Story.").font(.system(.title3, design: .serif)).foregroundStyle(Palette.textSecondary)
                     }
                     .padding(.vertical, 6)
+                }
+                Section {
+                    Picker("Open Directions In", selection: $mapsApp) {
+                        Text("Ask Me").tag(MapsApp?.none)
+                        ForEach(MapsApp.allCases) { Text($0.title).tag(MapsApp?.some($0)) }
+                    }
+                } footer: {
+                    Text("Buttons that open another app or website need that app or the internet. Atlas sends nothing itself; it opens a link with the name of the place or flight, and copies your code for you to paste.")
                 }
                 Section("Works Offline") {
                     Label("Maps are drawn on this device from data inside the app. Nothing is downloaded.", systemImage: "map")

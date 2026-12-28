@@ -20,6 +20,8 @@ final class Trip {
     var sharedPermissionsData: Data?
     /// Plan warnings the traveler said are fine (see `PlanWarning.id`).
     var hiddenWarningsData: Data?
+    /// See `ReminderSettings`; nil until the traveler opens Reminders.
+    var remindersData: Data?
 
     /// `nil` for the user's own trips; a friend for trips shared with the user.
     var owner: FriendProfile?
@@ -29,6 +31,8 @@ final class Trip {
     @Relationship(deleteRule: .cascade, inverse: \Visit.trip) var visits: [Visit] = []
     @Relationship(deleteRule: .cascade, inverse: \DiningVisit.trip) var diningVisits: [DiningVisit] = []
     @Relationship(deleteRule: .cascade, inverse: \Memory.trip) var memories: [Memory] = []
+    @Relationship(deleteRule: .cascade, inverse: \WalletDocument.trip) var documents: [WalletDocument] = []
+    @Relationship(deleteRule: .cascade, inverse: \ListItem.trip) var listItems: [ListItem] = []
     @Relationship(deleteRule: .cascade, inverse: \TripParticipant.trip) var participants: [TripParticipant] = []
 
     init(name: String, start: DayKey, end: DayKey, purpose: TripPurpose = .personal, destinations: [TripDestination] = []) {
@@ -98,6 +102,14 @@ extension Trip {
     }
 
     var dateRangeText: String { DayKey.rangeText(startDay, endDay) }
+
+    /// Leaves the year out while it is obvious: for a trip that isn't over and starts within about eleven months.
+    func shortDateRangeText(today: DayKey) -> String {
+        guard endDay >= today, today.days(to: startDay) < 330 else { return dateRangeText }
+        if startDay == endDay { return startDay.shortText }
+        let sameMonth = startDay.year == endDay.year && startDay.month == endDay.month
+        return "\(startDay.shortText) – \(sameMonth ? "\(endDay.day)" : endDay.shortText)"
+    }
 
     var hasItinerary: Bool {
         !journeys.isEmpty || !stays.isEmpty || !visits.isEmpty || !diningVisits.isEmpty

@@ -80,6 +80,7 @@ enum SampleDataSeeder {
         outbound.aircraft = "Boeing 787-10"; outbound.cabin = "Premium Economy"; outbound.seat = "21A"
         outbound.departureTerminal = "E"; outbound.arrivalTerminal = "1"
         outbound.bookingReference = "K7Q2LM"
+        b.document(outbound, "Boarding pass", .boardingPass, sample: "flight")
 
         let tokyoStay = b.stay(trip, "stay-park-hyatt-tokyo", in: d(1), out: d(4), inTime: (17, 0), outTime: (10, 0), status: .booked)
         tokyoStay.roomDetails = "Park Deluxe King, 47th floor"; tokyoStay.confirmationCode = "PH-58821"
@@ -102,6 +103,7 @@ enum SampleDataSeeder {
                                    op: "JR Central", number: "Nozomi 225", status: .booked,
                                    extra: [(35.6285, 139.7387), (35.5079, 139.6175), (35.256, 139.155), (35.104, 139.077), (34.98, 138.39), (34.70, 137.73), (35.1709, 136.8815), (35.32, 136.68), (35.31, 136.29)])
         shinkansen.platform = "16"; shinkansen.carriage = "7"; shinkansen.seat = "12E"
+        b.document(shinkansen, "Shinkansen ticket", .ticket, sample: "train")
         let ryokan = b.stay(trip, "stay-hiiragiya", in: d(4), out: d(6), inTime: (15, 0), outTime: (10, 0))
         ryokan.roomDetails = "Garden-view tatami room"; ryokan.confirmationCode = "HRG-0412"
         ryokan.arrivalRule = ArrivalRule(minutes: 18 * 60, line: "Please tell us in advance if you will arrive after 6:00 PM.")
@@ -130,6 +132,9 @@ enum SampleDataSeeder {
 
         b.journey(trip, .flight, "apt-ITM", "apt-HND", day: d(9), dep: (12, 0), arr: (0, 13, 10), op: "JAL", number: "JL 112", status: .booked)
         b.journey(trip, .flight, "apt-HND", "apt-IAH", day: d(9), dep: (18, 50), arr: (0, 16, 40), op: "ANA", number: "NH 114", status: .booked)
+
+        ListSuggestions.add(to: trip, in: b.context)
+        for item in trip.items(in: .before).prefix(2) + trip.items(in: .pack).prefix(1) { item.isDone = true }
     }
 
     // MARK: New York — upcoming, four weeks after Japan
@@ -380,6 +385,14 @@ enum SampleDataSeeder {
             let place = PlaceResolver.place(for: entry, in: context)
             place.isSample = true
             return place
+        }
+
+        /// An example drawn by Atlas, so the sample trip needs no file.
+        func document(_ journey: Journey, _ title: String, _ kind: DocumentKind, sample: String) {
+            let document = WalletDocument(title: title, kind: kind, isImage: false, sampleKey: sample)
+            context.insert(document)
+            document.trip = journey.trip
+            document.journey = journey
         }
 
         @discardableResult

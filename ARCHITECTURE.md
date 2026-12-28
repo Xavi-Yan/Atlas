@@ -184,6 +184,32 @@ Trip, Friends and Footprints are all built on `MapPanelScreen`: a full-screen ma
 
 Matching is diacritic- and width-insensitive. A future MapKit or provider-backed search can implement the same protocol.
 
+### Next-step buttons (`ItemActions`, `TravelServices`, `ItemActionsView`)
+
+- **`ItemActions`** is a pure function from an item and a time to one main action and the others in order. Rules: a flight's booking until a day before, check-in until four hours before, then directions, then flight status; a hotel's app until the day of arrival, then directions; places and restaurants lead with directions.
+- **`TravelServices`** lists 14 airlines, Eurostar, 5 hotel groups and Airbnb. App links come from each company's `apple-app-site-association` file and web pages from their official sites (2026-12-27). A company is matched by name or brand, whole words only; a flight number's code is used only when no company is named.
+- **App first, website second.** iOS 27 deprecates `canOpenURL`, so Atlas opens the universal link with `universalLinksOnly` and falls back to the web page if no app takes it. When offline it shows the place or code instead of a dead page. `NWPathMonitor` only watches the connection.
+- **Directions use the name and city**, never coordinates: bundled ones are approximate, and places typed in by hand sit at their city's centre.
+- **Private codes** never go into a link. They are copied on this device only and leave the clipboard after ten minutes.
+
+### Travel wallet (`WalletDocument`, `WalletStore`, `WalletLock`)
+
+- **Files stay out of the database.** `WalletStore` writes each one to Application Support with complete file protection, so iOS encrypts it and it can't be read while the device is locked. The record holds only a name, a type and what it belongs to.
+- **No leftovers.** Deleting a document, its item or its trip removes the record by cascade; `removeOrphans` then removes files without one, at launch and after a delete. A run with throwaway data uses a temporary folder.
+- **Lock.** `WalletLock` asks for Face ID, Touch ID or the passcode, and locks again when the app is left. A device with no passcode can't lock, and the viewer says so. Simulators claim to have a passcode but never ask for it, so without simulated Face ID they count as having none.
+- **One viewer.** A picture becomes a one-page PDF. The viewer covers itself in the app switcher and turns the screen up for a scanner.
+- **Examples** in the sample trip are drawn by `SampleTicket`, without barcodes or company designs, and say they are samples.
+
+### Country guide (`CountryGuide`, `GuideBook`)
+
+`country_guide.json` is built by `Tools/build_country_guide.py`, which holds the facts with their sources. Tests fail if a fact has no source. Countries come from destinations, stays and places, not from airports on the way. Plug advice compares the device's region with the destination.
+
+### Reminders and lists (`ReminderPlanner`, `ReminderCenter`, `ListSuggestions`)
+
+- **`ReminderPlanner`** is a pure function from a trip to its reminders. It leaves out codes, seats and addresses, because reminders show on the lock screen.
+- **`ReminderCenter`** replaces all scheduled notifications when the app is opened, left, or a setting changes, so a changed plan never leaves a stale reminder. iOS keeps 64 at most, so the 60 soonest are scheduled.
+- **Leaving times are the traveler's choice.** Atlas can't see traffic and doesn't pretend to.
+
 ### Show This to Staff (`StaffCard`, `StaffPhrasebook`, `StaffCardView`)
 
 A large-print card for station, airport, pier and hotel staff, made from a saved `Journey` or `Stay` (`StaffSubject`).

@@ -63,6 +63,7 @@ struct TripOverviewScreen: View {
     @State private var confirmMarkDone = false
     @State private var showingPicker = false
     @State private var showingCheck = false
+    @State private var kitPage: TripKitPage?
     /// What to do once the Check My Plan sheet has closed.
     @State private var afterCheck: (() -> Void)?
     @State private var selectionFeedback = 0
@@ -113,6 +114,7 @@ struct TripOverviewScreen: View {
         .sheet(isPresented: $showingPicker) {
             TripPickerView()
         }
+        .sheet(item: $kitPage) { TripKitSheet(page: $0, trip: trip) }
         .sheet(isPresented: $showingCheck, onDismiss: {
             afterCheck?()
             afterCheck = nil
@@ -172,13 +174,13 @@ struct TripOverviewScreen: View {
                     staffRefs: mode.isReadOnly ? [] : staffRefs,
                     warnings: mode.isReadOnly ? [] : trip.planWarnings(today: app.today).filter { !trip.hiddenWarnings.contains($0.id) },
                     onReviewWarnings: { showingCheck = true },
+                    onOpenKit: { kitPage = $0 },
                     showsPicker: { if case .home = mode { return true } else { return false } }(),
                     activeTripCount: { if case .home(let s) = mode { return s.activeTrips.count } else { return 0 } }(),
                     onSelect: open,
                     onShowStaff: showStaffCard,
                     onAdd: { editor = .add($0) },
                     onPicker: { showingPicker = true },
-                    onCity: focusCity,
                     onOpenMemory: { memoryToShow = $0 },
                     onMarkPastDone: { confirmMarkDone = true },
                     onBack: onBack,
@@ -190,7 +192,6 @@ struct TripOverviewScreen: View {
 
     @ViewBuilder
     private var tripMenu: some View {
-        Button("Show Entire Trip", systemImage: "arrow.up.left.and.down.right.magnifyingglass") { fitTrip(includingFlights: true, animated: true) }
         if case .shared(let friend) = mode {
             Section("Shared by \(friend.name)") {
                 Label(sharingSummary, systemImage: "lock.fill")
@@ -240,19 +241,34 @@ struct TripOverviewScreen: View {
         case .upcoming: Palette.accent
         case .past: Palette.textSecondary
         }
-        return TripHeaderInfo(eyebrow: eyebrow, eyebrowColor: color)
+        let cities = visibleCities
+        return TripHeaderInfo(eyebrow: eyebrow, eyebrowColor: color,
+                              subtitle: trip.shortDateRangeText(today: today) + " · " + (cities.count > 1 ? "\(cities.count) cities" : trip.destinationSummary))
     }
 
     // MARK: Map controls
 
     private var mapControls: some View {
         Group {
-            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show trip") {
-                selection = nil
-                // First the places; from there, everything including the flights.
-                fitTrip(includingFlights: map.isFitted(to: tripArea, maxZoom: areaZoom), animated: true)
+            Menu {
+                Button("Whole Trip", systemImage: "map") { showWholeTrip() }
+                if hasFlights {
+                    Button("With Flights", systemImage: "airplane") { showWholeTrip(includingFlights: true) }
+                }
+                let cities = visibleCities
+                if cities.count > 1 {
+                    Section("Cities") {
+                        ForEach(cities, id: \.self) { city in
+                            Button(city, systemImage: "scope") { focusCity(city) }
+                        }
+                    }
+                }
+            } label: {
+                MapControlLabel(symbol: "arrow.up.left.and.down.right.magnifyingglass")
             }
-            .accessibilityHint("Shows the places in this trip. Use it again to include the flights.")
+            .buttonStyle(.plain)
+            .accessibilityLabel("Show on map")
+            .accessibilityHint("The whole trip, or one city")
             Menu {
                 Picker("Filter", selection: $filter) {
                     ForEach(MapFilter.allCases) { f in Label(f.title, systemImage: f.symbol).tag(f) }
@@ -325,9 +341,27 @@ struct TripOverviewScreen: View {
         map.fit(points, maxZoom: points.count == 1 ? 14 : 12.5)
     }
 
+    /// The cities with something on the map, in the order the trip reaches them.
+    private var visibleCities: [String] {
+        let onMap = Set(MapContentBuilder.content(for: trip, permissions: permissions).markers.map(\.cityName))
+        return trip.cityNames.filter { onMap.contains($0) }
+    }
+
+    /// Whether the flights are something extra to show: the trip opens without them, and a filter shows exactly what it lists.
+    private var hasFlights: Bool {
+        filter == .all && permissions?.itinerary != false && trip.journeys.contains { $0.mode == .flight }
+    }
+
+    private func showWholeTrip(includingFlights: Bool = false) {
+        selection = nil
+        fitTrip(includingFlights: includingFlights, animated: true)
+    }
+
     private func focusCity(_ city: String) {
-        let content = MapContentBuilder.content(for: trip, filter: filter, permissions: permissions)
-        let points = content.markers.filter { $0.cityName == city }.map(\.point)
+        // The city still opens when the filter hides everything in it.
+        let points = [filter, .all].lazy.map { f in
+            MapContentBuilder.content(for: trip, filter: f, permissions: permissions).markers.filter { $0.cityName == city }.map(\.point)
+        }.first { !$0.isEmpty } ?? []
         guard !points.isEmpty else { return }
         selection = nil
         map.fit(points, maxZoom: 13.5)

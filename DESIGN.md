@@ -45,6 +45,7 @@
 - **Tab bar.** Trip, Friends and Footprints share one bar. Add Trip is an action, not a place, so it sits apart in its own circle. It uses the system's `.prominent` tab role on iOS 27 and the search role's placement on iOS 26.
 - **One frame, three pages.** Switching tabs changes only the content. The panel keeps its height, and the title, buttons and chips stay in the same places. Opening a friend or a past trip keeps the same frame too.
 - **Scroll to expand.** Dragging up anywhere on the panel raises it before its content scrolls. Dragging down at the top of the content lowers it. A quick flick moves one height at a time.
+- **A short trip header.** The name, one line for dates and cities, three round buttons and the filters. The year appears only when it isn't obvious. Choosing a city moves only the map, so the cities are in the map's own button, with Whole Trip and With Flights.
 - **Panel heights.**
   - *Compact*: the header only, so the whole map is visible.
   - *Medium*: the default.
@@ -67,6 +68,19 @@
 - **Where the decision is made.** In a form, the warning sits directly above the dates, and disappears the moment they fit.
 - **A suggestion, not an error.** Orange, never red. "This Is Fine" is always there, and saving is never blocked.
 - **Paste Confirmation shows its sources.** Every detail has the line it came from under it and its own switch.
+
+### Wallet, guide, lists and reminders
+
+- **One button on the trip page.** The suitcase beside + opens a menu of the four. Each line says what it is for, then what it holds ("3 of 8 done"). They used to be a row of their own, which left the trip with 16 things to tap before its first day.
+- **Say it first, prove it second.** Each guide entry leads with the answer ("Safe to drink"), then a sentence, then its source.
+- **Show the schedule.** Reminders lists exactly what will come and when, instead of asking for trust.
+- **Honest limits.** A country without checked facts says so. The leaving time is chosen, not guessed.
+
+### Next-step buttons
+
+- **One main button.** It changes with the time, so the most likely next step is always the red one. Everything else is a small button beside the others.
+- **Say what will happen.** The button names the company and says when it copies a code. An arrow marks buttons that leave Atlas.
+- **No dead ends.** Without a connection, Atlas shows the place or the code and offers the staff card.
 
 ### Show This to Staff
 

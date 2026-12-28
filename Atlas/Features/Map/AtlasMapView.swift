@@ -50,13 +50,6 @@ final class MapController {
         setCamera(target, animated: animated)
     }
 
-    /// Whether the map already shows what `fit` would show.
-    func isFitted(to points: [CGPoint], maxZoom: Double) -> Bool {
-        guard let target = camera(fitting: points, maxZoom: maxZoom).map(reachable) else { return false }
-        let distance = hypot(target.center.x - camera.center.x, target.center.y - camera.center.y) * target.scale
-        return abs(target.zoom - camera.zoom) < 0.02 && distance < 3
-    }
-
     private func camera(fitting points: [CGPoint], maxZoom fitMaxZoom: Double) -> MapCamera? {
         guard viewSize.width > 0, let rect = MapProjection.circularBounds(points) else { return nil }
         let availW = max(80, viewSize.width - insets.leading - insets.trailing)
@@ -250,6 +243,8 @@ private struct MapLayer: View, Animatable {
             }
         }
         .frame(width: size.width, height: size.height)
+        // Larger names would cover each other and the places they belong to.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     // MARK: Land

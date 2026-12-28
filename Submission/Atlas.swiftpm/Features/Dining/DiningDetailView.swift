@@ -14,6 +14,8 @@ struct DiningDetailView: View {
                         badge: StatusBadge(text: dining.status == .planned ? (dining.reservationReference.isEmpty ? "Planned" : "Reserved") : dining.status.title,
                                            color: dining.status == .visited ? Palette.success : (dining.status == .skipped ? Palette.textSecondary : Palette.dining)))
 
+            if !isShared && !memories.isReadOnly { ItemActionsView(actions: .make(for: dining)) }
+
             InfoGrid(items: [
                 InfoItem(label: "Date", value: dining.day.weekdayText),
                 InfoItem(label: dining.status == .visited ? "Time" : "Reservation", value: dining.time.map { Format.time($0, in: dining.timeZone) } ?? "Any time"),
@@ -73,6 +75,9 @@ struct DiningDetailView: View {
                             selection: .item(.dining(dining.id)), focusPoints: [MapProjection.project(place.coordinate)], maxZoom: 14)
             }
 
+            if !isShared && !memories.isReadOnly, let trip = dining.trip {
+                DocumentsSection(documents: dining.documents, trip: trip, attachment: .dining(dining.id))
+            }
             if !memories.isReadOnly {
                 StatusPickerCard(title: "Status", options: VisitStatus.allCases, label: \.title, selection: $dining.status)
             }

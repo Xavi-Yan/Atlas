@@ -6,7 +6,7 @@ What Apple's Swift Student Challenge pages said when this was written (December 
 
 - **Format.** Submit as a ZIP containing an **app playground (`.swiftpm`)** that opens in Swift Playground or Xcode. Some years also allow an Xcode app project. Package projects and command-line tools are not eligible.
 - **Size.** Recent rounds list a ZIP limit far above Atlas's size. Older rounds (around 2022) used a **25 MB** limit, which is the figure in the original brief. The 2027 terms allow **500 MB**. Atlas is about 70 MB, nearly all of it the offline map, so it fits the 2027 limit but not the old 25 MB one.
-- **Offline.** Judging happens offline, and every resource must be inside the ZIP. Atlas already uses no network APIs at all.
+- **Offline.** Judging happens offline, and every resource must be inside the ZIP. Atlas makes no network requests. Buttons that open other apps are extras: without a connection they show the place or code instead, and every other feature works offline.
 - **No sign-in.** The app must work immediately. Atlas seeds sample data on first launch, so a judge lands on the Japan trip. Its dates are fixed at May 19–28, 2027, so it is still ahead for every judge. Apple hasn't published a results date for 2027; if judging looks likely to run past mid-May, move `japanStart` in `SampleDataSeeder.swift`.
 - **Three minutes.** The experience should be understandable in about three minutes. A suggested demo path:
   1. On the **Trip** tab, tap **Transport**, then the card button on the Tokyo → Kyoto train (May 23): **Show This to Staff**, in Japanese and English.
@@ -44,6 +44,19 @@ Re-run the script after any code change. Unit tests stay in the Xcode project, b
 - Try **Plans Changed** and **Paste Confirmation** on a real iPhone or iPad with Apple Intelligence on. Both work with the real model in the iPhone 17 simulator.
 - Paste a few **real hotel confirmations**. Every message tested so far was made up.
 - Time the demo path. With step 4 it may be longer than three minutes; step 6 or 7 can go.
+
+## Toward an all-in-one travel app
+
+1. ✅ **Next-step buttons** on every item (`ItemActions`, `TravelServices`).
+2. **A "Right Now" card** on the Trip page: the next step, when to leave and one button, with a way to preview a travel day.
+3. ✅ **Travel wallet**: tickets and boarding passes attached to items, offline and behind Face ID (`WalletStore`, `WalletLock`).
+4. ✅ **Offline country guide** for Japan, the US, the UK, France and Greece (`Tools/build_country_guide.py`). More countries need their facts checked first.
+5. ✅ **Reminders and lists** (`ReminderPlanner`, `ListSuggestions`).
+6. **After the contest**: live flight status, weather, exchange rates, spending.
+
+- **Check the country guide again before submitting**, then update `CHECKED` in `Tools/build_country_guide.py`. Phrases come from Wikivoyage; a fluent speaker should confirm them and be named in `checkedBy`.
+- **Try the wallet on a real iPhone**: Face ID, the passcode, the brighter screen, and scanning a real pass.
+- **Test the app links on a real iPhone** with the airline and hotel apps installed. They come from the companies' own published lists, but the simulator can't install those apps.
 
 ## Next features
 

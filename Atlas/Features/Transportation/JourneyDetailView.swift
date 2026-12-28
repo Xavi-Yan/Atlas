@@ -14,12 +14,13 @@ struct JourneyDetailView: View {
                         destinationCode: code(journey.destination), destinationName: journey.destination?.name ?? "Destination",
                         symbol: journey.mode.symbol, color: journey.mode.color)
             if !memories.isReadOnly, let trip = journey.trip {
-                VStack(spacing: 10) {
-                    PlansChangedSection(journey: journey, trip: trip)
-                    StaffCardButton(subject: .journey(journey))
-                }
+                ItemActionsView(actions: .make(for: journey), staffSubject: .journey(journey))
+                PlansChangedSection(journey: journey, trip: trip)
             }
             schedule
+            if !memories.isReadOnly, let trip = journey.trip {
+                DocumentsSection(documents: journey.documents, trip: trip, attachment: .journey(journey.id))
+            }
             routeMap
             DetailSection(title: journey.mode == .drive ? "Drive" : "Service") {
                 InfoGrid(items: serviceItems)

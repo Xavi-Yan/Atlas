@@ -10,7 +10,7 @@ It is designed to run completely offline, which makes it suitable for the Swift 
 
 - Xcode 26 or later (developed with Xcode 27.2)
 - iOS 26 SDK or later. The app uses the `Tab` API and `searchFocused`.
-- No third-party dependencies, and no network access at runtime.
+- No third-party dependencies, and Atlas itself makes no network requests. Buttons can open other apps and websites, and say so when there is no connection.
 
 ## Run it
 
@@ -24,6 +24,7 @@ Launch arguments, useful for testing:
 |---|---|
 | `-AtlasInMemory` | Uses a throwaway in-memory store |
 | `-AtlasNoSampleData` | Starts with no sample data (empty state) |
+| `-AtlasOffline` | Makes the buttons that open other apps behave as if there were no connection |
 
 Japan and New York have fixed dates, after Swift Student Challenge judging, so everyone sees the same trip still ahead. To move them, change `japanStart` in `SampleDataSeeder.swift`. If Atlas is first opened on or after May 19, 2027, the same plans move about a year later. Past trips and friends' trips are set relative to the first launch. **Footprints → ⓘ → Reset Sample Data** recreates the samples and keeps your own trips.
 
@@ -39,11 +40,15 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 
 | Tab | What it does |
 |---|---|
-| **Trip** | Offline map with a three-state itinerary sheet. Picks the current trip automatically, or the next one. Tapping a row or a marker highlights the matching item on the other. Supports filters, focus on a city, and fit-to-trip. |
+| **Trip** | Offline map with a three-state itinerary sheet. Picks the current trip automatically, or the next one. Tapping a row or a marker highlights the matching item on the other. Filters narrow the list and the map, and the map's top button shows the whole trip, its flights or one city. The suitcase opens the wallet, guide, lists and reminders. |
 | **Plans Changed** (on an upcoming journey) | Say what happened in your own words. Apple Intelligence reads it on the device, Atlas finds what no longer fits, and you preview the new day on the map before applying it. Works with manual controls where Apple Intelligence isn't available. |
 | **Show This to Staff** (the card button on an upcoming flight, train, bus, ferry or hotel) | One tap opens a full-screen, large-print card to hold up at a station: the station, the train and one request, such as "Could you point me to the elevator?" At a hotel it covers check-in, check-out, luggage, a taxi and more. In Japan it is in Japanese and English. Every phrase is bundled, so it works offline. |
 | **Check My Plan** (the orange row on a trip, or its ••• menu) | Finds entries that don't fit together: a night with no stay, two stays on one night, no transport between hotels, journeys that clash. The same warnings appear while you add or edit an entry, with both entries side by side. Plain Swift, no AI. |
 | **Paste Confirmation** (when adding or editing a stay) | Paste a hotel's message. Apple Intelligence reads it on the device, and you compare every detail with the line it came from before it fills in the form. Everything can also be typed by hand. |
+| **Next-step buttons** (on every upcoming item) | One main button that fits the item and the time: manage the booking, check in from a day before, directions once it's time to leave. Beside it: flight status, staff card, ride, call, website. Opens the company's app if it's installed, otherwise its website, and copies your code first. |
+| **Travel Wallet** (on a trip and on every item) | Tickets, boarding passes and bookings as PDFs or pictures, offline. They open with Face ID or the passcode, and the boarding pass becomes the main button shortly before departure. |
+| **Country Guide** | Emergency numbers, tap water, tipping, plugs and spoken phrases for the countries of a trip. Every fact links to the page it was checked against. |
+| **Lists and Reminders** | Packing and before-you-go lists suggested from the trip itself. Reminders for check-in, leaving, plans with a time and unfinished lists, delivered by iOS without a connection. |
 | **Friends** | The same map-and-panel layout, showing fictional friends' shared trips, sharing permissions, and a privacy explainer. |
 | **Add Trip** (the separate + button) | A native sheet with destination search, validated dates and an automatic name. |
 | **Footprints** | The same layout: every route and visited country on the map, with a panel of statistics for transport, stays, places and dining, with a year filter. Everything is computed from saved records. |

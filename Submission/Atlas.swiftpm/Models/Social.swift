@@ -60,6 +60,7 @@ enum AtlasSchema {
     static let models: [any PersistentModel.Type] = [
         Trip.self, Place.self, Journey.self, Stay.self, Visit.self, DiningVisit.self,
         Memory.self, MediaAsset.self, FriendProfile.self, TripParticipant.self,
+        WalletDocument.self, ListItem.self,
     ]
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {

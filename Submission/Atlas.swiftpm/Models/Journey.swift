@@ -52,6 +52,7 @@ final class Journey {
     var createdAt: Date = Date()
 
     @Relationship(deleteRule: .cascade, inverse: \Memory.journey) var memories: [Memory] = []
+    @Relationship(deleteRule: .cascade, inverse: \WalletDocument.journey) var documents: [WalletDocument] = []
 
     init(mode: TravelMode, origin: Place?, destination: Place?, departureDay: DayKey) {
         self.id = UUID()

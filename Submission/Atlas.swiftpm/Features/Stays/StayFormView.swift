@@ -25,6 +25,8 @@ struct StayFormView: View {
     @State private var priceText: String
     @State private var currency: String
     @State private var notes: String
+    @State private var phone: String
+    @State private var website: String
     @State private var hasRule: Bool
     @State private var ruleTime: Date
     @State private var ruleLine: String
@@ -59,6 +61,8 @@ struct StayFormView: View {
         _priceText = State(initialValue: s?.price.map { String(format: "%.2f", $0) } ?? "")
         _currency = State(initialValue: s?.currencyCode ?? (Locale.current.currency?.identifier ?? "USD"))
         _notes = State(initialValue: s?.notes ?? "")
+        _phone = State(initialValue: s?.place?.phone ?? "")
+        _website = State(initialValue: s?.place?.website ?? "")
         _draftID = State(initialValue: s?.id ?? UUID())
         let rule = s?.arrivalRule
         _hasRule = State(initialValue: rule != nil)
@@ -162,6 +166,8 @@ struct StayFormView: View {
                 Label("Reservation details stay private on this device and are never shared.", systemImage: "lock")
             }
 
+            ContactSection(phone: $phone, website: $website)
+
             ValidationRow(message: validationMessage)
 
             if existing == nil {
@@ -180,6 +186,9 @@ struct StayFormView: View {
             }
         }
         .onChange(of: property) { old, new in
+            // Another place has its own phone and website.
+            phone = new?.existing?.phone ?? ""
+            website = new?.existing?.website ?? ""
             let from = old?.timeZone ?? .current, to = new?.timeZone ?? .current
             checkInTime = TimeMath.rezone(checkInTime, from: from, to: to)
             checkOutTime = TimeMath.rezone(checkOutTime, from: from, to: to)
@@ -245,6 +254,7 @@ struct StayFormView: View {
         guard validationMessage == nil, let property else { return }
         let place = property.resolve(kind: .accommodation, in: context)
         if place.categoryRaw == nil { place.categoryRaw = category.rawValue }
+        place.setContact(phone: phone, website: website, wasShown: property.existing != nil)
         let stay: Stay
         if let existing {
             stay = existing

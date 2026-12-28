@@ -11,7 +11,7 @@ xcodebuild test -project Atlas.xcodeproj -scheme Atlas -destination 'platform=iO
 ### Latest result (2026-12-25, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
 
 ```
-✔ Test run with 155 tests in 17 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
+✔ Test run with 184 tests in 21 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
 ** TEST SUCCEEDED **
 ```
 
@@ -31,6 +31,18 @@ The 5 skipped tests were last run on 2026-12-25 on the iPhone 17 simulator, wher
 | Shared panel | **Map panel** (11): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; a trip opens on its places, not on the flight from home; sample friends come back once, without the sample trips; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
 | Street map | **Offline street map** (8): every place in the sample trips has building-level data; the whole world has coastlines; sample drives and trains follow real roads and tracks end to end; tiles contain roads, buildings and English names; missing detail falls back to a wider tile; tiles draw into an image; two maps on screen both load fully; damaged or missing files don't crash |
 | Offline operation | **Offline resources** (4): the world map loads from the bundle (more than 150 countries); search works offline, including codes and diacritics; Houston→Tokyo great circle arcs north at about 10,700 km; projection round-trips |
+
+### Wallet, guide, reminders and lists
+
+`WalletTests` (8): files save and open again; unusable files are refused with a reason; deleting an item or trip removes its files; the lock follows the device; examples say they aren't real; the boarding pass becomes the main action an hour before departure; the suitcase menu says what the trip has; the header leaves the year out only while it is obvious. `CountryGuideTests` (4): every fact has a secure source; the emergency numbers one by one; adapters between countries; every sample trip has its guide. `RemindersTests` (6): when check-in and leaving reminders come; order and limit; nothing private; the same moment in any time zone; unfinished lists; suggestions from the trip.
+
+Checked by hand in the iPhone 17e simulator (2026-12-27): all four pages, the lock with simulated Face ID and with no passcode, and adding a picture. On 2026-12-28, after they moved behind the suitcase button: the menu, the guide opened from it, the map button's Whole Trip, With Flights and cities (also a city the filter hides), a friend's trip without the suitcase, and dark mode with large text. A temporary test confirmed that iOS delivers a reminder, that 35 are scheduled for the Japan trip, and that turning reminders off removes them.
+
+### Next-step buttons
+
+`ItemActionsTests` (11): the main action of a flight and a hotel through time; companies recognized by name, code or brand without guessing; every sample airline has a check-in page; Japanese domestic flights; secure links only; map links carry the name and city, correctly encoded; booking codes never appear in a link; phone numbers and web addresses as people type them; empty form fields don't erase saved contact details.
+
+Checked by hand in the iPhone 17e simulator (2026-12-27): flight, hotel and restaurant pages, the maps question, Apple Maps with the destination filled in, falling back to Safari, the offline message, calling on a device without a phone, adding a phone number, large text, and a store saved by an earlier version. **Not checked:** the airline, hotel, Google Maps and Uber apps themselves, which the simulator can't install.
 
 ### Show This to Staff
 
@@ -81,7 +93,7 @@ Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check be
 |---|---|---|
 | Launch and sample data | First launch seeds data and opens on **Japan Discovery · Current Trip · Day 4 of 10** | ✅ |
 | Trip map | Great-circle IAH→Tokyo route; city summaries | ✅ after fix: Tokyo and Osaka summaries overlapped at world zoom, so nearby cities now merge ("Tokyo +3") |
-| City focus | Tapping the Kyoto chip zooms to Kyoto; places, clusters and the dashed approximate rail route show | ✅ |
+| City focus | Choosing Kyoto (a chip until 2026-12-28, now in the map button's menu) zooms to Kyoto; places, clusters and the dashed approximate rail route show | ✅ |
 | Row → map | Tapping the flight row opens its detail: route highlighted, a plane marker at the midpoint, times in local zones with a +1 day | ✅ after fix: Tokyo showed "GMT+9" and now shows "JST" |
 | Footprints | 5 countries (Frankfurt correctly treated as a connection), 16 cities, 3 trips, 18 journeys; year filter chips; airport, station, stay and brand breakdowns | ✅ |
 | Friends | Map markers, Traveling Now and Upcoming | ✅ after fixes: markers showed "•" instead of initials; "Maya is in Lisbon" reworded to "Maya's plan: Lisbon" so it doesn't imply live location; zero counts hidden |
@@ -93,7 +105,7 @@ Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check be
 | Street map, Tokyo (2026-12-15) | Region, city, neighbourhood and building zoom; fade at the edge of the data; labels clear of pins; OpenStreetMap credit. Zooming in held 60 frames per second in a Debug build on the simulator | ✅ after fix: the camera crossed empty ocean on its way to a city |
 | Street maps, all sample places (2026-12-16) | Kyoto and the Highway 1 drive in the app; all 29 towns drawn onto a check sheet at city and street zoom with the app's own renderer; world view on Trip and Footprints; memory 164 MB | ✅ after fixes: a small map could stop the big one from loading; routes had short spurs; land and sea were too alike |
 | Universal add | Add Transportation menu (5 modes), flight form, Add Restaurant → "In Lisbon" suggestions → Pastéis de Belém → appears on Day 1 and the counts update | ✅ |
-| Offline | The code uses no networking APIs (`URLSession`, MapKit, `AsyncImage`: none found); all map and catalog data is bundled | ✅ by inspection (the simulator was not physically disconnected) |
+| Offline | The code makes no network requests (`URLSession`, MapKit, `AsyncImage`: none found; `NWPathMonitor` only watches the connection); all map and catalog data is bundled | ✅ by inspection (the simulator was not physically disconnected) |
 
 ### App playground (`Submission/Atlas.swiftpm`)
 

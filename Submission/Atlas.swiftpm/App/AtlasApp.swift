@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 @main
 struct AtlasApp: App {
@@ -19,14 +20,20 @@ struct AtlasApp: App {
             storeError = "Your saved trips couldn't be opened, so Atlas is running with temporary storage. (\(error.localizedDescription))"
             container = try! AtlasSchema.makeContainer(inMemory: true)
         }
+        if inMemory || storeError != nil { WalletStore.shared = WalletStore(folder: .temporaryDirectory.appending(path: "Wallet")) }
         let defaults = (inMemory || storeError != nil) ? (UserDefaults(suiteName: "atlas.ephemeral") ?? .standard) : .standard
         if inMemory || storeError != nil { defaults.removeObject(forKey: SampleDataSeeder.defaultsKey) }
         if !arguments.contains("-AtlasNoSampleData") {
             SampleDataSeeder.seedIfNeeded(context: container.mainContext, defaults: defaults)
         }
+        WalletStore.shared.removeOrphans(in: container.mainContext)
+        UNUserNotificationCenter.current().delegate = ReminderCenter.shared
         self.container = container
         let state = AppState()
         state.storeError = storeError
+        ReminderCenter.shared.onOpen = { [context = container.mainContext] id in
+            if let trip = try? context.fetch(FetchDescriptor<Trip>(predicate: #Predicate { $0.id == id })).first { state.show(trip: trip) }
+        }
         _appState = State(initialValue: state)
     }
 

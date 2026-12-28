@@ -1,0 +1,491 @@
+{
+ "checkedOn": "2026-12-27",
+ "countries": [
+  {
+   "code": "JP",
+   "name": "Japan",
+   "language": "ja",
+   "emergency": [
+    {
+     "service": "Police",
+     "number": "110"
+    },
+    {
+     "service": "Fire and ambulance",
+     "number": "119"
+    }
+   ],
+   "emergencySources": [
+    {
+     "title": "UK Foreign Office: Japan",
+     "url": "https://www.gov.uk/foreign-travel-advice/japan/getting-help"
+    },
+    {
+     "title": "Fire and Disaster Management Agency",
+     "url": "https://www.fdma.go.jp/publication/portal/items/portal001_pamphiet_english.pdf"
+    }
+   ],
+   "plugs": [
+    "A",
+    "B"
+   ],
+   "voltage": 100,
+   "plugSources": [
+    {
+     "title": "IEC World Plugs",
+     "url": "https://www.iec.ch/world-plugs"
+    },
+    {
+     "title": "Japan National Tourism Organization",
+     "url": "https://www.japan.travel/en/faq/"
+    }
+   ],
+   "tipping": {
+    "short": "No tipping",
+    "text": "Japan has no tipping culture. Pay the amount on the bill.",
+    "sources": [
+     {
+      "title": "Japan National Tourism Organization",
+      "url": "https://www.japan.travel/en/faq/"
+     }
+    ]
+   },
+   "tapWater": {
+    "short": "Safe to drink",
+    "text": "Tap water is safe to drink, and restaurants often serve water for free.",
+    "sources": [
+     {
+      "title": "Japan National Tourism Organization",
+      "url": "https://www.japan.travel/en/faq/"
+     }
+    ]
+   }
+  },
+  {
+   "code": "US",
+   "name": "United States",
+   "language": null,
+   "emergency": [
+    {
+     "service": "Police, fire, ambulance",
+     "number": "911"
+    }
+   ],
+   "emergencySources": [
+    {
+     "title": "UK Foreign Office: United States",
+     "url": "https://www.gov.uk/foreign-travel-advice/usa/getting-help"
+    }
+   ],
+   "plugs": [
+    "A",
+    "B"
+   ],
+   "voltage": 120,
+   "plugSources": [
+    {
+     "title": "IEC World Plugs",
+     "url": "https://www.iec.ch/world-plugs"
+    }
+   ],
+   "tipping": {
+    "short": "Expected",
+    "text": "Tipping is customary and expected. New York's tourism office gives 20% of the pre-tax bill as the standard for table service. Check the bill first: a tip may already be included, especially for larger groups.",
+    "sources": [
+     {
+      "title": "New York City Tourism",
+      "url": "https://www.nyctourism.com/tipping-sales-tax/"
+     }
+    ]
+   },
+   "tapWater": {
+    "short": "Safe from public supplies",
+    "text": "The environment agency calls the country's drinking water supply one of the safest in the world. Private wells aren't covered by the same rules.",
+    "sources": [
+     {
+      "title": "US Environmental Protection Agency",
+      "url": "https://www.epa.gov/ground-water-and-drinking-water/basic-information-about-your-drinking-water"
+     }
+    ]
+   }
+  },
+  {
+   "code": "GB",
+   "name": "United Kingdom",
+   "language": null,
+   "emergency": [
+    {
+     "service": "Police, fire, ambulance",
+     "number": "999"
+    },
+    {
+     "service": "Also works",
+     "number": "112"
+    }
+   ],
+   "emergencySources": [
+    {
+     "title": "GOV.UK: 999 and 112",
+     "url": "https://www.gov.uk/guidance/999-and-112-the-uks-national-emergency-numbers"
+    },
+    {
+     "title": "VisitBritain",
+     "url": "https://www.visitbritain.com/en/plan-your-trip/useful-information"
+    }
+   ],
+   "plugs": [
+    "G"
+   ],
+   "voltage": 230,
+   "plugSources": [
+    {
+     "title": "IEC World Plugs",
+     "url": "https://www.iec.ch/world-plugs"
+    },
+    {
+     "title": "VisitBritain",
+     "url": "https://www.visitbritain.com/en/plan-your-trip/useful-information"
+    }
+   ],
+   "tipping": {
+    "short": "Optional",
+    "text": "Tipping isn't expected, but it's polite after good service. Some restaurants add an optional service charge, and you can choose whether to pay it.",
+    "sources": [
+     {
+      "title": "VisitBritain",
+      "url": "https://www.visitbritain.com/en/plan-your-trip/useful-information"
+     }
+    ]
+   },
+   "tapWater": {
+    "short": "Safe to drink",
+    "text": "Tap water is clean and safe to drink. In a public toilet, drink it only if a sign says it's drinking water.",
+    "sources": [
+     {
+      "title": "VisitBritain",
+      "url": "https://www.visitbritain.com/en/plan-your-trip/useful-information"
+     }
+    ]
+   }
+  },
+  {
+   "code": "FR",
+   "name": "France",
+   "language": "fr",
+   "emergency": [
+    {
+     "service": "Any emergency",
+     "number": "112"
+    },
+    {
+     "service": "Ambulance",
+     "number": "15"
+    },
+    {
+     "service": "Police",
+     "number": "17"
+    },
+    {
+     "service": "Fire",
+     "number": "18"
+    }
+   ],
+   "emergencySources": [
+    {
+     "title": "UK Foreign Office: France",
+     "url": "https://www.gov.uk/foreign-travel-advice/france/getting-help"
+    },
+    {
+     "title": "European Commission: 112",
+     "url": "https://digital-strategy.ec.europa.eu/en/policies/112"
+    }
+   ],
+   "plugs": [
+    "C",
+    "E"
+   ],
+   "voltage": 230,
+   "plugSources": [
+    {
+     "title": "IEC World Plugs",
+     "url": "https://www.iec.ch/world-plugs"
+    }
+   ],
+   "tipping": {
+    "short": "Optional",
+    "text": "Service is already included in the bill. For especially good service, you may leave 5–10%.",
+    "sources": [
+     {
+      "title": "Paris tourist office",
+      "url": "https://parisjetaime.com/eng/article/prices-spending-tipping-a524"
+     }
+    ]
+   },
+   "tapWater": {
+    "short": "Safe to drink",
+    "text": "Tap water can be drunk safely unless the local authorities say otherwise. Restaurants with table service must offer it for free.",
+    "sources": [
+     {
+      "title": "French Ministry of Health",
+      "url": "https://sante.gouv.fr/eau-du-robinet"
+     },
+     {
+      "title": "French consumer agency",
+      "url": "https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/restaurants-droits-et-obligations-des-professionnels"
+     }
+    ]
+   }
+  },
+  {
+   "code": "GR",
+   "name": "Greece",
+   "language": "el",
+   "emergency": [
+    {
+     "service": "Any emergency",
+     "number": "112"
+    },
+    {
+     "service": "Ambulance",
+     "number": "166"
+    }
+   ],
+   "emergencySources": [
+    {
+     "title": "UK Foreign Office: health in Greece",
+     "url": "https://www.gov.uk/foreign-travel-advice/greece/health"
+    },
+    {
+     "title": "European Commission: 112",
+     "url": "https://digital-strategy.ec.europa.eu/en/policies/112"
+    }
+   ],
+   "plugs": [
+    "C",
+    "F"
+   ],
+   "voltage": 230,
+   "plugSources": [
+    {
+     "title": "IEC World Plugs",
+     "url": "https://www.iec.ch/world-plugs"
+    }
+   ],
+   "tipping": {
+    "short": "Optional",
+    "text": "A tip is not required, but 5–10% is appreciated in restaurants for good service.",
+    "sources": [
+     {
+      "title": "Visit Greece",
+      "url": "https://www.visitgreece.gr/en/did-you-know"
+     }
+    ]
+   },
+   "tapWater": {
+    "short": "Meets EU standards",
+    "text": "Tap water meets EU standards, says the tourism office. If you're unsure, ask where you're staying.",
+    "sources": [
+     {
+      "title": "Visit Greece",
+      "url": "https://www.visitgreece.gr/en/did-you-know"
+     }
+    ]
+   }
+  }
+ ],
+ "phrasebooks": {
+  "ja": {
+   "name": "Japanese",
+   "voice": "ja-JP",
+   "checkedBy": "",
+   "sources": [
+    {
+     "title": "Wikivoyage Japanese phrasebook, CC BY-SA",
+     "url": "https://en.wikivoyage.org/wiki/Japanese_phrasebook"
+    }
+   ],
+   "phrases": [
+    {
+     "english": "Hello",
+     "local": "こんにちは。",
+     "say": "konnichiwa"
+    },
+    {
+     "english": "Thank you",
+     "local": "ありがとう。",
+     "say": "arigatō"
+    },
+    {
+     "english": "Please",
+     "local": "お願いします。",
+     "say": "onegai shimasu"
+    },
+    {
+     "english": "Excuse me",
+     "local": "すみません。",
+     "say": "sumimasen"
+    },
+    {
+     "english": "Yes",
+     "local": "はい。",
+     "say": "hai"
+    },
+    {
+     "english": "Do you speak English?",
+     "local": "英語が話せますか？",
+     "say": "eigo ga hanasemasu ka"
+    },
+    {
+     "english": "I don't understand",
+     "local": "分かりません。",
+     "say": "wakarimasen"
+    },
+    {
+     "english": "How much?",
+     "local": "いくら？",
+     "say": "ikura"
+    },
+    {
+     "english": "Where is the toilet?",
+     "local": "トイレはどこですか？",
+     "say": "toire wa doko desu ka"
+    },
+    {
+     "english": "Please help!",
+     "local": "助けて！",
+     "say": "tasukete"
+    }
+   ]
+  },
+  "fr": {
+   "name": "French",
+   "voice": "fr-FR",
+   "checkedBy": "",
+   "sources": [
+    {
+     "title": "Wikivoyage French phrasebook, CC BY-SA",
+     "url": "https://en.wikivoyage.org/wiki/French_phrasebook"
+    }
+   ],
+   "phrases": [
+    {
+     "english": "Hello",
+     "local": "Bonjour.",
+     "say": "bawn-ZHOOR"
+    },
+    {
+     "english": "Thank you",
+     "local": "Merci.",
+     "say": "merr-SEE"
+    },
+    {
+     "english": "Please",
+     "local": "S'il vous plaît.",
+     "say": "seel voo PLEH"
+    },
+    {
+     "english": "Excuse me",
+     "local": "Excusez-moi.",
+     "say": "ehk-SKEW-zay MWAH"
+    },
+    {
+     "english": "Yes",
+     "local": "Oui.",
+     "say": "WEE"
+    },
+    {
+     "english": "Do you speak English?",
+     "local": "Parlez-vous anglais ?",
+     "say": "par-lay VOO ahng-LEH"
+    },
+    {
+     "english": "I don't understand",
+     "local": "Je ne comprends pas.",
+     "say": "zhuh nuh KOHM-prahn pah"
+    },
+    {
+     "english": "How much is this?",
+     "local": "Combien ça coûte ?",
+     "say": "COMM-bee-yan SAH coot"
+    },
+    {
+     "english": "Where is the toilet?",
+     "local": "Où sont les toilettes ?",
+     "say": "OOH sohn leh twah-LET"
+    },
+    {
+     "english": "Help!",
+     "local": "Au secours !",
+     "say": "oh suh-KOOR"
+    }
+   ]
+  },
+  "el": {
+   "name": "Greek",
+   "voice": "el-GR",
+   "checkedBy": "",
+   "sources": [
+    {
+     "title": "Wikivoyage Greek phrasebook, CC BY-SA",
+     "url": "https://en.wikivoyage.org/wiki/Greek_phrasebook"
+    },
+    {
+     "title": "Visit Greece",
+     "url": "https://www.visitgreece.gr/en/did-you-know"
+    }
+   ],
+   "phrases": [
+    {
+     "english": "Hello",
+     "local": "Γεια σας.",
+     "say": "YAH sahss"
+    },
+    {
+     "english": "Thank you",
+     "local": "Ευχαριστώ.",
+     "say": "ef-hah-rees-TOH"
+    },
+    {
+     "english": "Please",
+     "local": "Παρακαλώ.",
+     "say": "pah-rah-kah-LOH"
+    },
+    {
+     "english": "Excuse me",
+     "local": "Συγγνώμη.",
+     "say": "see-GHNO-mee"
+    },
+    {
+     "english": "Yes",
+     "local": "Ναι.",
+     "say": "neh"
+    },
+    {
+     "english": "Do you speak English?",
+     "local": "Μιλάτε αγγλικά;",
+     "say": "mee-LAH-teh ang-glee-KAH"
+    },
+    {
+     "english": "I don't understand",
+     "local": "Δεν καταλαβαίνω.",
+     "say": "dhen kah-tah-lah-VEH-no"
+    },
+    {
+     "english": "How much does it cost?",
+     "local": "Πόσο κοστίζει;",
+     "say": "POH-soh kohs-TEE-zee"
+    },
+    {
+     "english": "Where is the toilet?",
+     "local": "Πού είναι η τουαλέτα;",
+     "say": "poo EE-neh ee too-ah-LEH-tah"
+    },
+    {
+     "english": "Help!",
+     "local": "Βοήθεια!",
+     "say": "voh-EE-thee-yah"
+    }
+   ]
+  }
+ }
+}

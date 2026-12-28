@@ -56,6 +56,9 @@ let package = Package(
                 .landscapeLeft(.when(deviceFamilies: [.pad])),
                 .portraitUpsideDown(.when(deviceFamilies: [.pad]))
             ],
+            capabilities: [
+                .faceID(purposeString: "Atlas uses Face ID to open your travel wallet.")
+            ],
             appCategory: .travel
         )
     ],

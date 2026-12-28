@@ -51,6 +51,8 @@ struct AddMenuContent: View {
 struct TripHeaderInfo {
     var eyebrow: String
     var eyebrowColor: Color
+    /// Dates and where: "May 19 – 28 · 4 cities".
+    var subtitle: String
 }
 
 /// Trip header + filters (draggable) and the chronological itinerary.
@@ -68,13 +70,13 @@ struct ItinerarySheetRoot: View {
     var staffRefs: Set<ItineraryRef> = []
     var warnings: [PlanWarning] = []
     var onReviewWarnings: () -> Void = {}
+    var onOpenKit: (TripKitPage) -> Void = { _ in }
     var showsPicker = false
     var activeTripCount = 0
     let onSelect: (ItineraryRef) -> Void
     var onShowStaff: (ItineraryEntry) -> Void = { _ in }
     let onAdd: (AddKind) -> Void
     let onPicker: () -> Void
-    let onCity: (String) -> Void
     let onOpenMemory: (Memory) -> Void
     let onMarkPastDone: () -> Void
     var onBack: (() -> Void)? = nil
@@ -149,14 +151,19 @@ struct ItinerarySheetRoot: View {
 
     private var headerView: some View {
         PanelHeader(eyebrow: header.eyebrow, eyebrowColor: header.eyebrowColor, title: trip.name,
-                    subtitle: "\(trip.dateRangeText) · \(trip.destinationSummary)",
-                    detail: ItineraryBuilder.countsText(for: trip, permissions: permissions),
+                    subtitle: header.subtitle,
                     onBack: onBack,
                     onTitleTap: showsPicker ? onPicker : nil,
                     titleHint: "Choose another trip") {
             if !isReadOnly && trip.hasItinerary {
                 Menu { AddMenuContent(onAdd: onAdd) } label: { PanelIcon(symbol: "plus", isProminent: true) }
                     .accessibilityLabel("Add to trip")
+            }
+            if !isReadOnly {
+                Menu { TripKitMenu(trip: trip, onOpen: onOpenKit) } label: { PanelIcon(symbol: "suitcase") }
+                    .menuOrder(.fixed)
+                    .accessibilityLabel("Trip kit")
+                    .accessibilityHint("Wallet, guide, lists and reminders")
             }
             Menu { tripMenu() } label: { PanelIcon(symbol: "ellipsis") }
                 .accessibilityLabel("Trip options")
@@ -168,22 +175,6 @@ struct ItinerarySheetRoot: View {
                         .foregroundStyle(.tint)
                 }
                 .buttonStyle(.borderless)
-            }
-            let cities = trip.cityNames
-            if cities.count > 1 {
-                PanelChipRow {
-                    ForEach(cities, id: \.self) { city in
-                        Button { onCity(city) } label: {
-                            Label(city, systemImage: "scope")
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 10).padding(.vertical, 5)
-                                .overlay(RoundedRectangle(cornerRadius: Metrics.rowCorner).strokeBorder(Palette.rule, lineWidth: 1))
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Focus map on \(city)")
-                    }
-                }
             }
             if trip.hasItinerary {
                 FilterChips(selection: $filter)

@@ -243,14 +243,9 @@ struct PlansChangedSection: View {
             if journey.canReportDelay(today: app.today) && journey.arrivalTime != nil {
                 let label = Label(journey.rescueUndo == nil ? "Plans Changed" : "Plans Changed Again", systemImage: "clock.badge.exclamationmark")
                     .fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 4)
-                Group {
-                    if journey.rescueUndo == nil {
-                        Button { isPresented = true } label: { label }.buttonStyle(.atlasProminent)
-                    } else {
-                        Button { isPresented = true } label: { label }.buttonStyle(.atlas)
-                    }
-                }
-                .accessibilityHint("Report a delay and see what it does to your trip")
+                Button { isPresented = true } label: { label }
+                    .buttonStyle(.atlas)
+                    .accessibilityHint("Report a delay and see what it does to your trip")
             }
         }
         .sheet(isPresented: $isPresented) { PlansChangedView(journey: journey, trip: trip) }

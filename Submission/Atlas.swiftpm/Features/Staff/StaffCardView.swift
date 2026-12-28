@@ -181,22 +181,3 @@ private struct StaffCardText: View {
         return result
     }
 }
-
-/// Opens the card from the journey's or hotel's own page.
-struct StaffCardButton: View {
-    let subject: StaffSubject
-    @Environment(AppState.self) private var app
-    @State private var isPresented = false
-
-    var body: some View {
-        if subject.canShow(today: app.today) {
-            Button { isPresented = true } label: {
-                Label("Show This to Staff", systemImage: "person.text.rectangle")
-                    .fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 4)
-            }
-            .buttonStyle(.atlas)
-            .accessibilityHint("Shows a large-print card with this \(subject.setting == .stay ? "hotel" : "journey") and a request")
-            .fullScreenCover(isPresented: $isPresented) { StaffCardView(subject: subject) }
-        }
-    }
-}

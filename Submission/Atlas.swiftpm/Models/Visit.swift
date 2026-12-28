@@ -15,6 +15,7 @@ final class Visit {
     var createdAt: Date = Date()
 
     @Relationship(deleteRule: .cascade, inverse: \Memory.visit) var memories: [Memory] = []
+    @Relationship(deleteRule: .cascade, inverse: \WalletDocument.visit) var documents: [WalletDocument] = []
 
     init(place: Place?, day: DayKey, time: Date? = nil, status: VisitStatus = .planned) {
         self.id = UUID()
@@ -64,6 +65,7 @@ final class DiningVisit {
     var createdAt: Date = Date()
 
     @Relationship(deleteRule: .cascade, inverse: \Memory.diningVisit) var memories: [Memory] = []
+    @Relationship(deleteRule: .cascade, inverse: \WalletDocument.diningVisit) var documents: [WalletDocument] = []
 
     init(place: Place?, day: DayKey, time: Date? = nil, status: VisitStatus = .planned) {
         self.id = UUID()

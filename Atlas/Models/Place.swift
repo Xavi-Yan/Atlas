@@ -24,6 +24,9 @@ final class Place {
     var address: String?
     var cuisine: String?
     var brand: String?
+    /// Optional, so trips saved by earlier versions still open.
+    var phone: String?
+    var website: String?
     var isSample: Bool = false
     var createdAt: Date = Date()
 

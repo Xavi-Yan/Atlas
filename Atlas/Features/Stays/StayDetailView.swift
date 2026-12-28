@@ -12,7 +12,7 @@ struct StayDetailView: View {
                         subtitle: [stay.category.title, stay.place?.locality].compactMap { $0 }.joined(separator: " · "),
                         badge: StatusBadge(text: stay.bookingStatus.title, color: stay.bookingStatus == .completed ? Palette.success : Palette.stay))
 
-            if !isShared && !memories.isReadOnly { StaffCardButton(subject: .stay(stay)) }
+            if !isShared && !memories.isReadOnly { ItemActionsView(actions: .make(for: stay), staffSubject: .stay(stay)) }
 
             HStack(spacing: 0) {
                 milestone("Check-in", day: stay.checkInDay, time: stay.checkInTime, alignment: .leading)
@@ -53,6 +53,9 @@ struct StayDetailView: View {
                         Text(stay.notes).font(.subheadline).padding(14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
                     }
                 }
+            }
+            if !isShared && !memories.isReadOnly, let trip = stay.trip {
+                DocumentsSection(documents: stay.documents, trip: trip, attachment: .stay(stay.id))
             }
             if !memories.isReadOnly {
                 StatusPickerCard(title: "Status", options: BookingStatus.allCases, label: \.title, selection: $stay.bookingStatus)

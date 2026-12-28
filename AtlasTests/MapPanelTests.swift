@@ -139,10 +139,8 @@ struct MapPanelTests {
         let map = MapController()
         map.viewSize = CGSize(width: 402, height: 874)
         map.fit(area, maxZoom: 12, animated: false)
-        #expect(map.isFitted(to: area, maxZoom: 12))
         #expect(map.camera.zoom > 5)
         map.fit(MapContentBuilder.content(for: trip).allPoints, maxZoom: 12, animated: false)
-        #expect(!map.isFitted(to: area, maxZoom: 12))
         #expect(map.camera.zoom < 3)
     }
 

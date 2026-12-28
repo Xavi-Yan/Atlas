@@ -12,6 +12,8 @@ struct VisitDetailView: View {
                         subtitle: [category.title, visit.place?.locality].compactMap { $0 }.joined(separator: " · "),
                         badge: visit.status == .planned ? nil : StatusBadge(text: visit.status.title, color: visit.status == .visited ? Palette.success : Palette.textSecondary))
 
+            if !isShared && !memories.isReadOnly { ItemActionsView(actions: .make(for: visit)) }
+
             VStack(spacing: 0) {
                 InfoRow(symbol: "calendar", label: "Date", value: visit.day.fullText, tint: Palette.place)
                 RuleLine().padding(.leading, 48)
@@ -26,6 +28,9 @@ struct VisitDetailView: View {
             if let place = visit.place {
                 MiniMapView(content: MapContentBuilder.content(place: place, target: .item(.visit(visit.id)), symbol: category.symbol, color: Palette.place),
                             selection: .item(.visit(visit.id)), focusPoints: [MapProjection.project(place.coordinate)], maxZoom: 13.5)
+            }
+            if !isShared && !memories.isReadOnly, let trip = visit.trip {
+                DocumentsSection(documents: visit.documents, trip: trip, attachment: .visit(visit.id))
             }
             if !memories.isReadOnly {
                 StatusPickerCard(title: "Status", options: VisitStatus.allCases, label: \.title, selection: $visit.status)

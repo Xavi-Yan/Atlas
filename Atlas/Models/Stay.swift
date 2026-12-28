@@ -26,6 +26,7 @@ final class Stay {
     var createdAt: Date = Date()
 
     @Relationship(deleteRule: .cascade, inverse: \Memory.stay) var memories: [Memory] = []
+    @Relationship(deleteRule: .cascade, inverse: \WalletDocument.stay) var documents: [WalletDocument] = []
 
     init(place: Place?, category: StayCategory, checkIn: DayKey, checkOut: DayKey) {
         self.id = UUID()

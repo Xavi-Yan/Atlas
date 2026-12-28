@@ -400,6 +400,10 @@ struct PanelHeader<Trailing: View, Chips: View>: View {
     @ViewBuilder var trailing: Trailing
     @ViewBuilder var chips: Chips
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Very large text wraps beside the buttons instead of being cut off.
+    private var lines: Int { typeSize.isAccessibilitySize ? 2 : 1 }
+
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
@@ -419,7 +423,7 @@ struct PanelHeader<Trailing: View, Chips: View>: View {
                         Text(subtitle)
                             .font(.subheadline)
                             .foregroundStyle(Palette.textSecondary)
-                            .lineLimit(1)
+                            .lineLimit(lines)
                         if let detail {
                             Text(detail)
                                 .font(.footnote.weight(.medium).monospacedDigit())
@@ -464,7 +468,8 @@ struct PanelHeader<Trailing: View, Chips: View>: View {
         Text(title)
             .font(.atlas(.title2, .bold))
             .foregroundStyle(Palette.text)
-            .lineLimit(1)
+            .lineLimit(lines)
+            .multilineTextAlignment(.leading)
             .minimumScaleFactor(0.7)
     }
 }

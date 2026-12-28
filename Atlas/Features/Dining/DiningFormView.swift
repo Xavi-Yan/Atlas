@@ -23,6 +23,8 @@ struct DiningFormView: View {
     @State private var rating: Int?
     @State private var dishes: String
     @State private var notes: String
+    @State private var phone: String
+    @State private var website: String
     @State private var isFavorite: Bool
     @State private var addedCount = 0
 
@@ -45,6 +47,8 @@ struct DiningFormView: View {
         _rating = State(initialValue: d?.rating)
         _dishes = State(initialValue: d?.favoriteDishes.joined(separator: ", ") ?? "")
         _notes = State(initialValue: d?.notes ?? "")
+        _phone = State(initialValue: d?.place?.phone ?? "")
+        _website = State(initialValue: d?.place?.website ?? "")
         _isFavorite = State(initialValue: d?.isFavorite ?? false)
     }
 
@@ -97,6 +101,8 @@ struct DiningFormView: View {
                 TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...6)
             }
 
+            ContactSection(phone: $phone, website: $website)
+
             ValidationRow(message: restaurant == nil ? "Choose a restaurant." : nil)
 
             if existing == nil {
@@ -114,6 +120,9 @@ struct DiningFormView: View {
             }
         }
         .onChange(of: restaurant) { old, new in
+            // Another place has its own phone and website.
+            phone = new?.existing?.phone ?? ""
+            website = new?.existing?.website ?? ""
             time = TimeMath.rezone(time, from: old?.timeZone ?? .current, to: new?.timeZone ?? .current)
         }
         .sensoryFeedback(.success, trigger: addedCount)
@@ -149,6 +158,7 @@ struct DiningFormView: View {
     private func save(addAnother: Bool) {
         guard let restaurant else { return }
         let place = restaurant.resolve(kind: .restaurant, in: context)
+        place.setContact(phone: phone, website: website, wasShown: restaurant.existing != nil)
         let dining: DiningVisit
         if let existing {
             dining = existing

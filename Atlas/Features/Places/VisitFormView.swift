@@ -17,6 +17,8 @@ struct VisitFormView: View {
     @State private var time: Date
     @State private var status: VisitStatus
     @State private var notes: String
+    @State private var phone: String
+    @State private var website: String
     @State private var addedCount = 0
 
     init(trip: Trip, existing: Visit?, session: AddSession, onSaved: @escaping (ItineraryRef?) -> Void) {
@@ -32,6 +34,8 @@ struct VisitFormView: View {
         _time = State(initialValue: v?.time ?? TimeMath.clock(10, 0, in: tz))
         _status = State(initialValue: v?.status ?? .planned)
         _notes = State(initialValue: v?.notes ?? "")
+        _phone = State(initialValue: v?.place?.phone ?? "")
+        _website = State(initialValue: v?.place?.website ?? "")
     }
 
     var body: some View {
@@ -58,6 +62,8 @@ struct VisitFormView: View {
                 .pickerStyle(.segmented)
                 TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...6)
             }
+            ContactSection(phone: $phone, website: $website)
+
             ValidationRow(message: place == nil ? "Choose a place." : nil)
             if existing == nil {
                 Section {
@@ -74,6 +80,9 @@ struct VisitFormView: View {
             }
         }
         .onChange(of: place) { old, new in
+            // Another place has its own phone and website.
+            phone = new?.existing?.phone ?? ""
+            website = new?.existing?.website ?? ""
             time = TimeMath.rezone(time, from: old?.timeZone ?? .current, to: new?.timeZone ?? .current)
         }
         .sensoryFeedback(.success, trigger: addedCount)
@@ -97,6 +106,7 @@ struct VisitFormView: View {
     private func save(addAnother: Bool) {
         guard let place else { return }
         let resolved = place.resolve(kind: .attraction, in: context)
+        resolved.setContact(phone: phone, website: website, wasShown: place.existing != nil)
         let visit: Visit
         if let existing {
             visit = existing

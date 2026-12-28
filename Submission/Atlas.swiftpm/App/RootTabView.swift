@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Three destinations (Trip, Friends, Footprints) share the tab bar. "Add Trip" sits apart in its
@@ -8,8 +9,10 @@ import SwiftUI
 struct RootTabView: View {
     @Environment(AppState.self) private var app
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var context
 
     @State private var sheet = SheetState()
+    @State private var walletLock = WalletLock()
 
     var body: some View {
         @Bindable var app = app
@@ -29,12 +32,17 @@ struct RootTabView: View {
         }
         .tint(Palette.accent)
         .environment(sheet)
+        .environment(walletLock)
         .toggleStyle(SwitchToggleStyle(tint: Palette.success))
         .sheet(isPresented: $app.isCreatingTrip) {
             CreateTripView()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { app.refreshToday() }
+            // Face ID itself makes the app inactive for a moment, so only leaving it locks the wallet.
+            if phase == .background { walletLock.lock() }
+            // Plans may have changed since the reminders were scheduled.
+            if phase != .inactive { ReminderCenter.shared.sync(context) }
         }
         .alert("Storage Unavailable", isPresented: Binding(get: { app.storeError != nil }, set: { if !$0 { app.storeError = nil } })) {
             Button("OK", role: .cancel) {}
